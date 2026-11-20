@@ -8,7 +8,7 @@ import PasswordInput from '../../components/auth/PasswordInput'
 import AccountTypeSelector from '../../components/auth/AccountTypeSelector'
 import AuthAlert from '../../components/auth/AuthAlert'
 import AuthButton from '../../components/auth/AuthButton'
-import { ROLES } from '../../constants/auth'
+import { LOGIN_ACCOUNT_TYPES, ROLES } from '../../constants/auth'
 import { clearAuthError, login, selectAuth } from '../../store/authSlice'
 import { getRoleHome } from '../../utils/roles'
 import { mapServerErrors, validateLogin } from '../../utils/validation'
@@ -109,6 +109,7 @@ function LoginPage() {
           <AccountTypeSelector
             label="Sign in as"
             value={values.role}
+            options={LOGIN_ACCOUNT_TYPES}
             onChange={(role) => {
               setValues((current) => ({ ...current, role }))
               setFieldErrors((current) => ({ ...current, role: undefined }))

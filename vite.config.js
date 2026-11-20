@@ -9,17 +9,49 @@ export default defineConfig(({ mode }) => {
     env.VITE_API_PROXY_TARGET || 'https://localhost:7068'
   const appointmentServiceTarget =
     env.VITE_APPOINTMENT_PROXY_TARGET || 'https://localhost:7215'
+  const careBridgeServiceTarget =
+    env.VITE_CAREBRIDGE_PROXY_TARGET || 'https://localhost:7093'
+  const backendUnreachable = (target) => (proxy) => {
+    proxy.on('error', (_err, _req, res) => {
+      if (
+        res &&
+        typeof res.writeHead === 'function' &&
+        !res.headersSent &&
+        !res.writableEnded
+      ) {
+        res
+          .writeHead(502, { 'Content-Type': 'application/json' })
+          .end(
+            JSON.stringify({
+              isSuccess: false,
+              statusCode: 502,
+              data: null,
+              message: `Unable to reach the backend service at ${target}. Please make sure it is running and try again.`,
+              errors: [],
+            }),
+          )
+      }
+    })
+  }
+
+  const serviceProxy = (target) => ({
+    target,
+    changeOrigin: true,
+    secure: false,
+    configure: backendUnreachable(target),
+  })
+
   const proxy = {
-    '/api/appointments': {
-      target: appointmentServiceTarget,
-      changeOrigin: true,
-      secure: false,
-    },
-    '/api': {
-      target: userServiceTarget,
-      changeOrigin: true,
-      secure: false,
-    },
+    '/api/appointments': serviceProxy(appointmentServiceTarget),
+    '/api/admin': serviceProxy(careBridgeServiceTarget),
+    '/api/lab-orders': serviceProxy(careBridgeServiceTarget),
+    '/api/lab-results': serviceProxy(careBridgeServiceTarget),
+    '/api/Consultation': serviceProxy(careBridgeServiceTarget),
+    '/api/Prescriptions': serviceProxy(careBridgeServiceTarget),
+    '/api/MedicalRecords': serviceProxy(careBridgeServiceTarget),
+    '/api/Doctors/availability': serviceProxy(appointmentServiceTarget),
+    '/api/doctors/unavailable': serviceProxy(appointmentServiceTarget),
+    '/api': serviceProxy(userServiceTarget),
   }
 
   return {

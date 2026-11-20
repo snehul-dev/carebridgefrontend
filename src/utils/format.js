@@ -127,6 +127,20 @@ export function toIsoDate(date = new Date()) {
   return `${year}-${month}-${day}`
 }
 
+export const CLINIC_TIME_ZONE = 'Asia/Kolkata'
+
+export function toIsoDateInTimeZone(timeZone = CLINIC_TIME_ZONE) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+
+  const part = (type) => parts.find((item) => item.type === type)?.value
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
 export function toApiTime(value) {
   if (!value) return value
 

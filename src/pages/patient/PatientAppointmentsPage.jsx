@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CalendarDays, Plus, SearchX } from 'lucide-react'
 import AppointmentCard from '../../components/appointments/AppointmentCard'
 import RescheduleDialog from '../../components/appointments/RescheduleDialog'
@@ -9,11 +9,18 @@ import EmptyState from '../../components/ui/EmptyState'
 import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
+import { usePagination } from '../../hooks/usePagination'
 import {
   cancelAppointment,
   fetchMyAppointments,
   selectAppointments,
 } from '../../store/appointmentsSlice'
+import {
+  fetchMyConsultations,
+  selectConsultations,
+} from '../../store/consultationsSlice'
+import { CONSULTATION_STATUS } from '../../constants/consultation'
 import {
   isPastAppointment,
   isUpcomingAppointment,
@@ -29,6 +36,7 @@ const TABS = [
 
 function PatientAppointmentsPage() {
   const dispatch = useDispatch()
+  const navigate = useNavigate()
   const {
     patientAppointments,
     patientStatus,
@@ -36,12 +44,17 @@ function PatientAppointmentsPage() {
     pendingActionId,
     actionError,
   } = useSelector(selectAppointments)
+  const consultations = useSelector(selectConsultations)
   const [tab, setTab] = useState('all')
   const [rescheduleTarget, setRescheduleTarget] = useState(null)
+  const [expandedId, setExpandedId] = useState(null)
 
   useEffect(() => {
     dispatch(fetchMyAppointments())
-  }, [dispatch])
+    if (consultations.itemsStatus === 'idle') {
+      dispatch(fetchMyConsultations())
+    }
+  }, [dispatch, consultations.itemsStatus])
 
   const filtered = useMemo(() => {
     if (tab === 'upcoming') {
@@ -77,6 +90,15 @@ function PatientAppointmentsPage() {
     return sortAppointmentsByDate(patientAppointments, 'desc')
   }, [patientAppointments, tab])
 
+  const {
+    page,
+    setPage,
+    totalPages,
+    pagedItems,
+    rangeStart,
+    rangeEnd,
+  } = usePagination(filtered, { resetKey: tab })
+
   const handleCancel = async (appointment) => {
     if (!window.confirm('Cancel this appointment?')) return
 
@@ -84,6 +106,16 @@ function PatientAppointmentsPage() {
       await dispatch(cancelAppointment(appointment.id)).unwrap()
     } catch {
       return null
+    }
+  }
+
+  const findConsultation = (appointmentId) =>
+    consultations.items.find((item) => item.appointmentId === appointmentId)
+
+  const handleJoinConsultation = (appointment) => {
+    const consultation = findConsultation(appointment.id)
+    if (consultation?.id) {
+      navigate(`/consultation/${consultation.id}`)
     }
   }
 
@@ -153,11 +185,21 @@ function PatientAppointmentsPage() {
           className="mt-4"
         />
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          {filtered.map((appointment) => {
+        <div className="mt-4 grid gap-3">
+          {pagedItems.map((appointment) => {
             const canModify =
               appointment.status === 'Pending' ||
               appointment.status === 'Confirmed'
+            const canJoin =
+              appointment.status === 'Confirmed' &&
+              findConsultation(appointment.id)?.status !==
+                CONSULTATION_STATUS.COMPLETED
+            const consultation = findConsultation(appointment.id)
+            const hasRoom = Boolean(consultation?.meetingLink)
+            const isVideoAppointment =
+              appointment.appointmentType === 'Video' ||
+              appointment.appointmentType === 2 ||
+              appointment.appointmentType === '2'
 
             return (
               <AppointmentCard
@@ -167,18 +209,40 @@ function PatientAppointmentsPage() {
                 busy={pendingActionId === appointment.id}
                 onCancel={canModify ? handleCancel : undefined}
                 onReschedule={canModify ? setRescheduleTarget : undefined}
+                onJoinConsultation={canJoin ? handleJoinConsultation : undefined}
+                consultationDisabled={canJoin && !consultation}
+                expandable
+                expanded={expandedId === appointment.id}
+                onToggleExpand={(item) =>
+                  setExpandedId((current) =>
+                    current === item.id ? null : item.id,
+                  )
+                }
+                consultationLabel={
+                  canJoin
+                    ? !isVideoAppointment
+                      ? 'View consultation'
+                      : consultation
+                        ? hasRoom
+                          ? 'Join consultation'
+                          : 'Go to waiting room'
+                        : 'Waiting for doctor'
+                    : undefined
+                }
               />
             )
           })}
         </div>
       )}
 
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
       {!loading && patientAppointments.length > 0 && (
         <div className="mt-6 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <CalendarDays className="h-4 w-4 text-blue-600" />
-            {patientAppointments.length} total appointment
-            {patientAppointments.length === 1 ? '' : 's'}
+            {rangeStart}–{rangeEnd} of {filtered.length} appointment
+            {filtered.length === 1 ? '' : 's'}
           </p>
           <Button
             variant="outline"

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import { CalendarDays, ClipboardList } from 'lucide-react'
 import AppointmentCard from '../../components/appointments/AppointmentCard'
 import Button from '../../components/ui/Button'
@@ -7,13 +8,42 @@ import EmptyState from '../../components/ui/EmptyState'
 import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
+import { usePagination } from '../../hooks/usePagination'
 import {
   confirmAppointment,
   fetchDoctorAppointments,
   rejectAppointment,
   selectAppointments,
 } from '../../store/appointmentsSlice'
+import {
+  completeConsultation,
+  fetchMyConsultations,
+  selectConsultations,
+  startConsultationForAppointment,
+} from '../../store/consultationsSlice'
+import {
+  CONSULTATION_STATUS,
+  CONSULTATION_TYPE,
+} from '../../constants/consultation'
+import CreatePrescriptionDialog from '../../components/prescriptions/CreatePrescriptionDialog'
+import CreateLabOrderDialog from '../../components/lab/CreateLabOrderDialog'
 import { sortAppointmentsByDate } from '../../utils/format'
+import { cn } from '../../utils/cn'
+
+function isOfflineAppointmentType(appointmentType) {
+  return (
+    appointmentType === 'InPerson' ||
+    appointmentType === 1 ||
+    appointmentType === '1'
+  )
+}
+
+function isVideoAppointmentType(appointmentType) {
+  return (
+    appointmentType === 'Video' || appointmentType === 2 || appointmentType === '2'
+  )
+}
 
 const TABS = [
   { id: 'all', label: 'All' },
@@ -25,6 +55,7 @@ const TABS = [
 
 function DoctorAppointmentsPage() {
   const dispatch = useDispatch()
+  const navigate = useNavigate()
   const {
     doctorAppointments,
     doctorStatus,
@@ -32,11 +63,18 @@ function DoctorAppointmentsPage() {
     pendingActionId,
     actionError,
   } = useSelector(selectAppointments)
+  const consultations = useSelector(selectConsultations)
   const [tab, setTab] = useState('all')
+  const [prescriptionConsultationId, setPrescriptionConsultationId] =
+    useState(null)
+  const [labOrderConsultationId, setLabOrderConsultationId] = useState(null)
 
   useEffect(() => {
     dispatch(fetchDoctorAppointments())
-  }, [dispatch])
+    if (consultations.itemsStatus === 'idle') {
+      dispatch(fetchMyConsultations())
+    }
+  }, [dispatch, consultations.itemsStatus])
 
   const filtered = useMemo(() => {
     if (tab === 'pending') {
@@ -73,6 +111,16 @@ function DoctorAppointmentsPage() {
     return sortAppointmentsByDate(doctorAppointments, 'desc')
   }, [doctorAppointments, tab])
 
+  const {
+    page,
+    setPage,
+    totalPages,
+    total,
+    pagedItems,
+    rangeStart,
+    rangeEnd,
+  } = usePagination(filtered, { resetKey: tab })
+
   const handleConfirm = async (appointment) => {
     try {
       await dispatch(confirmAppointment(appointment.id)).unwrap()
@@ -86,6 +134,52 @@ function DoctorAppointmentsPage() {
 
     try {
       await dispatch(rejectAppointment(appointment.id)).unwrap()
+    } catch {
+      return null
+    }
+  }
+
+  const findConsultation = (appointmentId) =>
+    consultations.items.find((item) => item.appointmentId === appointmentId)
+
+  const resolveIsOffline = (appointment, consultationOverride) => {
+    if (isOfflineAppointmentType(appointment.appointmentType)) return true
+    if (isVideoAppointmentType(appointment.appointmentType)) return false
+
+    const consultation =
+      consultationOverride ?? findConsultation(appointment.id)
+    if (consultation) {
+      return Number(consultation.consultationType) !== CONSULTATION_TYPE.VIDEO
+    }
+
+    return true
+  }
+
+  const handleStartConsultation = async (appointment) => {
+    try {
+      const consultation = await dispatch(
+        startConsultationForAppointment({
+          appointmentId: appointment.id,
+          appointmentType: appointment.appointmentType,
+        }),
+      ).unwrap()
+
+      const isOffline = resolveIsOffline(appointment, consultation)
+
+      if (consultation?.id && !isOffline) {
+        navigate(`/consultation/${consultation.id}`)
+      }
+    } catch {
+      return null
+    }
+  }
+
+  const handleCompleteConsultation = async (appointment) => {
+    const consultation = findConsultation(appointment.id)
+    if (!consultation?.id) return
+
+    try {
+      await dispatch(completeConsultation(consultation.id)).unwrap()
     } catch {
       return null
     }
@@ -111,6 +205,11 @@ function DoctorAppointmentsPage() {
 
       <InlineAlert variant="error" message={doctorError} className="mt-4" />
       <InlineAlert variant="error" message={actionError} className="mt-3" />
+      <InlineAlert
+        variant="error"
+        message={consultations.actionError}
+        className="mt-3"
+      />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {TABS.map((item) => (
@@ -118,11 +217,12 @@ function DoctorAppointmentsPage() {
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={cn(
+              'rounded-xl px-3.5 py-2 text-xs font-bold transition',
               tab === item.id
                 ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-            }`}
+                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
+            )}
           >
             {item.label}
           </button>
@@ -139,9 +239,30 @@ function DoctorAppointmentsPage() {
           className="mt-4"
         />
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          {filtered.map((appointment) => {
+        <div className="mt-4 grid gap-3">
+          {pagedItems.map((appointment) => {
             const canReview = appointment.status === 'Pending'
+            const canStart = appointment.status === 'Confirmed'
+            const consultation = findConsultation(appointment.id)
+            const isOffline = resolveIsOffline(appointment)
+            const hasRoom = Boolean(consultation?.meetingLink)
+            const isVideoAppointment = isVideoAppointmentType(
+              appointment.appointmentType,
+            )
+            const consultationPending =
+              consultations.pendingActionId === appointment.id
+
+            const offlineCompleted =
+              isOffline &&
+              consultation?.status === CONSULTATION_STATUS.COMPLETED
+            const offlineCanStart =
+              isOffline &&
+              canStart &&
+              (!consultation || consultation.status === CONSULTATION_STATUS.SCHEDULED)
+            const offlineCanComplete =
+              isOffline &&
+              canStart &&
+              consultation?.status === CONSULTATION_STATUS.IN_PROGRESS
 
             return (
               <AppointmentCard
@@ -151,24 +272,78 @@ function DoctorAppointmentsPage() {
                 busy={pendingActionId === appointment.id}
                 onConfirm={canReview ? handleConfirm : undefined}
                 onReject={canReview ? handleReject : undefined}
+                onStartConsultation={
+                  isOffline
+                    ? offlineCanStart
+                      ? handleStartConsultation
+                      : undefined
+                    : canStart
+                      ? handleStartConsultation
+                      : undefined
+                }
+                onCompleteConsultation={
+                  offlineCanComplete
+                    ? handleCompleteConsultation
+                    : undefined
+                }
+                onWritePrescription={
+                  offlineCompleted
+                    ? () =>
+                        setPrescriptionConsultationId(consultation?.id ?? null)
+                    : undefined
+                }
+                onOrderLabTests={
+                  offlineCompleted
+                    ? () => setLabOrderConsultationId(consultation?.id ?? null)
+                    : undefined
+                }
+                consultationBusy={consultationPending}
+                consultationLabel={
+                  isOffline
+                    ? offlineCanStart
+                      ? 'Start consultation'
+                      : undefined
+                    : canStart
+                      ? isVideoAppointment && hasRoom
+                        ? 'Open room'
+                        : 'Start consultation'
+                      : undefined
+                }
               />
             )
           })}
         </div>
       )}
 
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
       {!loading && doctorAppointments.length > 0 && (
         <div className="mt-6 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <CalendarDays className="h-4 w-4 text-blue-600" />
-            {doctorAppointments.length} total appointment
-            {doctorAppointments.length === 1 ? '' : 's'}
+            {rangeStart}–{rangeEnd} of {total}
           </p>
           <p className="text-xs text-slate-400">
             {doctorAppointments.filter((item) => item.status === 'Pending').length}{' '}
             pending review
           </p>
         </div>
+      )}
+
+      {prescriptionConsultationId && (
+        <CreatePrescriptionDialog
+          consultationId={prescriptionConsultationId}
+          onClose={() => setPrescriptionConsultationId(null)}
+          onCreated={() => setPrescriptionConsultationId(null)}
+        />
+      )}
+
+      {labOrderConsultationId && (
+        <CreateLabOrderDialog
+          consultationId={labOrderConsultationId}
+          onClose={() => setLabOrderConsultationId(null)}
+          onCreated={() => setLabOrderConsultationId(null)}
+        />
       )}
     </div>
   )

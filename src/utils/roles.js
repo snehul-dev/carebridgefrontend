@@ -4,6 +4,7 @@ export const ROLE_LABELS = {
   [ROLES.PATIENT]: 'Patient',
   [ROLES.DOCTOR]: 'Doctor',
   [ROLES.LAB]: 'Laboratory',
+  [ROLES.ADMIN]: 'Admin',
 }
 
 export function getRoleHome(role) {
@@ -14,6 +15,8 @@ export function getRoleHome(role) {
       return '/doctor/dashboard'
     case ROLES.LAB:
       return '/lab/dashboard'
+    case ROLES.ADMIN:
+      return '/admin/dashboard'
     default:
       return '/'
   }

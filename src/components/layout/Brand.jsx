@@ -2,7 +2,7 @@ import { HeartPulse } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cn } from '../../utils/cn'
 
-function Brand({ className, compact = false, dark = false }) {
+function Brand({ className, compact = false, dark = false, textClassName }) {
   return (
     <Link
       to="/"
@@ -18,7 +18,7 @@ function Brand({ className, compact = false, dark = false }) {
       >
         <HeartPulse className={compact ? 'h-5 w-5' : 'h-6 w-6'} />
       </div>
-      <div>
+      <div className={textClassName}>
         <p
           className={cn(
             'font-extrabold tracking-tight',

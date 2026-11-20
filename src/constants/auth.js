@@ -1,9 +1,10 @@
-import { Stethoscope, TestTube, User } from 'lucide-react'
+import { ShieldCheck, Stethoscope, TestTube, User } from 'lucide-react'
 
 export const ROLES = {
   PATIENT: 'Patient',
   DOCTOR: 'Doctor',
   LAB: 'Lab',
+  ADMIN: 'Admin',
 }
 
 export const ACCOUNT_TYPES = [
@@ -24,6 +25,16 @@ export const ACCOUNT_TYPES = [
     label: 'Laboratory',
     description: 'Provide lab services',
     icon: TestTube,
+  },
+]
+
+export const LOGIN_ACCOUNT_TYPES = [
+  ...ACCOUNT_TYPES,
+  {
+    value: ROLES.ADMIN,
+    label: 'Admin',
+    description: 'Manage the platform',
+    icon: ShieldCheck,
   },
 ]
 

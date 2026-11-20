@@ -241,7 +241,8 @@ function DoctorDashboard() {
                         )}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        Patient #{String(appointment.patientId).slice(0, 8).toUpperCase()}
+                        {appointment.patientName ||
+                          `Patient #${String(appointment.patientId).slice(0, 8).toUpperCase()}`}
                       </p>
                     </div>
                   ))

@@ -7,6 +7,8 @@ import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import InlineAlert from '../../components/ui/InlineAlert'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
+import { usePagination } from '../../hooks/usePagination'
 import {
   clearDoctorFilters,
   searchDoctors,
@@ -20,6 +22,17 @@ function DoctorSearchPage() {
   const dispatch = useDispatch()
   const { items, status, error, filters } = useSelector(selectDoctors)
   const [values, setValues] = useState(filters)
+
+  const {
+    page,
+    setPage,
+    totalPages,
+    pagedItems,
+    rangeStart,
+    rangeEnd,
+  } = usePagination(items, {
+    resetKey: `${filters.specialization}|${filters.city}|${filters.district}`,
+  })
 
   useEffect(() => {
     if (status === 'idle') {
@@ -60,7 +73,7 @@ function DoctorSearchPage() {
       <div className="mt-5 flex items-center justify-between">
         <p className="text-sm font-semibold text-slate-600">
           {status === 'succeeded'
-            ? `${items.length} doctor${items.length === 1 ? '' : 's'} found`
+            ? `${rangeStart}–${rangeEnd} of ${items.length} doctor${items.length === 1 ? '' : 's'} found`
             : 'Searching verified doctors'}
         </p>
         {(values.specialization || values.city || values.district) && (
@@ -118,11 +131,13 @@ function DoctorSearchPage() {
 
       {!loading && items.length > 0 && (
         <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((doctor) => (
+          {pagedItems.map((doctor) => (
             <DoctorCard key={doctor.id} doctor={doctor} />
           ))}
         </div>
       )}
+
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
 
       {!loading && status === 'succeeded' && items.length > 0 && (
         <div className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">

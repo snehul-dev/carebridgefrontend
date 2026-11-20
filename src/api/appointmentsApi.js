@@ -11,6 +11,11 @@ export const APPOINTMENT_ENDPOINTS = {
     `/api/appointments/${appointmentId}/reschedule`,
   confirm: (appointmentId) => `/api/appointments/${appointmentId}/confirm`,
   reject: (appointmentId) => `/api/appointments/${appointmentId}/reject`,
+  doctorSchedule: '/api/Doctors/availability/week',
+  availabilityById: (availabilityId) =>
+    `/api/Doctors/availability/${availabilityId}`,
+  doctorLeave: '/api/doctors/unavailable',
+  doctorLeaveById: (leaveId) => `/api/doctors/unavailable/${leaveId}`,
 }
 
 export async function getAvailabilityRequest(doctorUserId, date) {
@@ -61,6 +66,54 @@ export async function confirmAppointmentRequest(appointmentId) {
 export async function rejectAppointmentRequest(appointmentId) {
   const { data } = await apiClient.post(
     APPOINTMENT_ENDPOINTS.reject(appointmentId),
+  )
+  return data
+}
+
+export async function getWeeklyScheduleRequest() {
+  const { data } = await apiClient.get(APPOINTMENT_ENDPOINTS.doctorSchedule)
+  return data
+}
+
+export async function addAvailabilityRequest(slots) {
+  const { data } = await apiClient.post(
+    APPOINTMENT_ENDPOINTS.doctorSchedule,
+    slots,
+  )
+  return data
+}
+
+export async function updateAvailabilityRequest(availabilityId, slot) {
+  const { data } = await apiClient.put(
+    APPOINTMENT_ENDPOINTS.availabilityById(availabilityId),
+    slot,
+  )
+  return data
+}
+
+export async function deleteAvailabilityRequest(availabilityId) {
+  const { data } = await apiClient.delete(
+    APPOINTMENT_ENDPOINTS.availabilityById(availabilityId),
+  )
+  return data
+}
+
+export async function getMyLeavesRequest() {
+  const { data } = await apiClient.get(APPOINTMENT_ENDPOINTS.doctorLeave)
+  return data
+}
+
+export async function createLeaveRequest(payload) {
+  const { data } = await apiClient.post(
+    APPOINTMENT_ENDPOINTS.doctorLeave,
+    payload,
+  )
+  return data
+}
+
+export async function deleteLeaveRequest(leaveId) {
+  const { data } = await apiClient.delete(
+    APPOINTMENT_ENDPOINTS.doctorLeaveById(leaveId),
   )
   return data
 }

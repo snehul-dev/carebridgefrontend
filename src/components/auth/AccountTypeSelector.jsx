@@ -7,14 +7,20 @@ function AccountTypeSelector({
   label = 'Account type',
   error,
   disabled = false,
+  options = ACCOUNT_TYPES,
 }) {
+  const gridClass =
+    options.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+
   return (
     <fieldset disabled={disabled}>
       <legend className="mb-1.5 block text-sm font-medium text-slate-700">
         {label}
       </legend>
-      <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">
-        {ACCOUNT_TYPES.map((option) => {
+      <div
+        className={`grid ${gridClass} gap-2 rounded-2xl bg-slate-100 p-1.5`}
+      >
+        {options.map((option) => {
           const Icon = option.icon
           const selected = value === option.value
 
