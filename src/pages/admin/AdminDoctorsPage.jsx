@@ -13,16 +13,17 @@ import {
   User,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { getAdminDoctorByIdRequest } from '../../api/adminApi'
 import RejectDialog from '../../components/admin/RejectDialog'
 import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   approveDoctor,
@@ -61,7 +62,6 @@ function AdminDoctorsPage() {
 
   const [viewedDoctor, setViewedDoctor] = useState(null)
   const [viewLoading, setViewLoading] = useState(false)
-  const [viewError, setViewError] = useState(null)
   const [rejectTarget, setRejectTarget] = useState(null)
 
   useEffect(() => {
@@ -75,6 +75,14 @@ function AdminDoctorsPage() {
       dispatch(clearAdminActionError())
     }
   }, [dispatch])
+
+  useErrorToast(admin.actionError)
+  useErrorToast(admin.pendingDoctorsError)
+  useErrorToast(
+    viewedDoctor?.rejectionReason
+      ? `Rejection reason: ${viewedDoctor.rejectionReason}`
+      : '',
+  )
 
   const doctors = admin.pendingDoctors ?? []
 
@@ -93,7 +101,6 @@ function AdminDoctorsPage() {
     admin.pendingDoctorsStatus === 'idle'
 
   const openDetails = async (doctorId) => {
-    setViewError(null)
     setViewLoading(true)
     setViewedDoctor({ doctorId })
 
@@ -102,7 +109,7 @@ function AdminDoctorsPage() {
       setViewedDoctor(unwrapApiResponse(response))
     } catch (error) {
       setViewedDoctor(null)
-      setViewError(extractApiError(error).message)
+      toast.error(extractApiError(error).message)
     } finally {
       setViewLoading(false)
     }
@@ -110,7 +117,6 @@ function AdminDoctorsPage() {
 
   const closeDetails = () => {
     setViewedDoctor(null)
-    setViewError(null)
   }
 
   const handleApprove = async (doctorId) => {
@@ -145,11 +151,6 @@ function AdminDoctorsPage() {
             {doctors.length} pending
           </Badge>
         }
-      />
-
-      <InlineAlert
-        variant="error"
-        message={admin.actionError || admin.pendingDoctorsError || ''}
       />
 
       {loading ? (
@@ -265,10 +266,6 @@ function AdminDoctorsPage() {
         </p>
       )}
 
-      {viewError && (
-        <InlineAlert variant="error" message={viewError} />
-      )}
-
       {(viewedDoctor || viewLoading) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
@@ -337,13 +334,6 @@ function AdminDoctorsPage() {
                       </div>
                     </div>
                   </div>
-
-                  {viewedDoctor.rejectionReason && (
-                    <InlineAlert
-                      variant="error"
-                      message={`Rejection reason: ${viewedDoctor.rejectionReason}`}
-                    />
-                  )}
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <DetailRow

@@ -14,9 +14,9 @@ import {
 import AppointmentCard from '../../components/appointments/AppointmentCard'
 import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import StatCard from '../../components/ui/StatCard'
+import useErrorToast from '../../hooks/useErrorToast'
 import { selectAuth } from '../../store/authSlice'
 import {
   cancelAppointment,
@@ -50,6 +50,9 @@ function PatientDashboard() {
     pendingActionId,
     actionError,
   } = useSelector(selectAppointments)
+
+  useErrorToast(patientError)
+  useErrorToast(actionError)
 
   useEffect(() => {
     dispatch(fetchMyAppointments())
@@ -116,9 +119,6 @@ function PatientDashboard() {
           </Link>
         </div>
       </section>
-
-      <InlineAlert variant="error" message={patientError} />
-      <InlineAlert variant="error" message={actionError} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard

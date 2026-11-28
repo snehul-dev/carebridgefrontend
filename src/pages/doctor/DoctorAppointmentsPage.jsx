@@ -5,10 +5,10 @@ import { CalendarDays, ClipboardList } from 'lucide-react'
 import AppointmentCard from '../../components/appointments/AppointmentCard'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   confirmAppointment,
@@ -65,6 +65,11 @@ function DoctorAppointmentsPage() {
     actionError,
   } = useSelector(selectAppointments)
   const consultations = useSelector(selectConsultations)
+
+  useErrorToast(doctorError)
+  useErrorToast(actionError)
+  useErrorToast(consultations.actionError)
+
   const [tab, setTab] = useState('all')
   const [prescriptionConsultationId, setPrescriptionConsultationId] =
     useState(null)
@@ -201,14 +206,6 @@ function DoctorAppointmentsPage() {
             Refresh
           </Button>
         }
-      />
-
-      <InlineAlert variant="error" message={doctorError} className="mt-4" />
-      <InlineAlert variant="error" message={actionError} className="mt-3" />
-      <InlineAlert
-        variant="error"
-        message={consultations.actionError}
-        className="mt-3"
       />
 
       <div className="mt-5 flex flex-wrap gap-2">

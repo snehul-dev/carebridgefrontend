@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { ArrowRight, Mail } from 'lucide-react'
+import { toast } from 'sonner'
 import AuthLayout from '../../components/auth/AuthLayout'
 import AuthInput from '../../components/auth/AuthInput'
 import PasswordInput from '../../components/auth/PasswordInput'
 import AccountTypeSelector from '../../components/auth/AccountTypeSelector'
-import AuthAlert from '../../components/auth/AuthAlert'
 import AuthButton from '../../components/auth/AuthButton'
 import { LOGIN_ACCOUNT_TYPES, ROLES } from '../../constants/auth'
 import { clearAuthError, login, selectAuth } from '../../store/authSlice'
@@ -24,17 +24,13 @@ function LoginPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const location = useLocation()
-  const { loading, error, errors } = useSelector(selectAuth)
+  const { loading } = useSelector(selectAuth)
   const [values, setValues] = useState(initialValues)
   const [fieldErrors, setFieldErrors] = useState({})
-  const [notice, setNotice] = useState('')
-  const [signedInAs, setSignedInAs] = useState('')
 
   useEffect(() => {
     dispatch(clearAuthError())
   }, [dispatch])
-
-  const serverErrors = useMemo(() => mapServerErrors(errors), [errors])
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
@@ -44,14 +40,10 @@ function LoginPage() {
       [name]: type === 'checkbox' ? checked : value,
     }))
     setFieldErrors((current) => ({ ...current, [name]: undefined }))
-    setNotice('')
-    setSignedInAs('')
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    setNotice('')
-    setSignedInAs('')
 
     const nextErrors = validateLogin(values)
     setFieldErrors(nextErrors)
@@ -63,7 +55,9 @@ function LoginPage() {
     try {
       const result = await dispatch(login(values)).unwrap()
       setValues((current) => ({ ...current, password: '' }))
-      setSignedInAs(result.user?.email || values.email.trim())
+
+      const signedInAs = result.user?.email || values.email.trim()
+      toast.success(`Signed in successfully as ${signedInAs}.`)
 
       const from = location.state?.from
       const destination =
@@ -71,10 +65,14 @@ function LoginPage() {
 
       navigate(destination, { replace: true })
     } catch (rejected) {
-      if (rejected?.errors?.length) {
-        const mapped = mapServerErrors(rejected.errors)
+      const mapped = mapServerErrors(rejected?.errors || [])
+      if (Object.keys(mapped.fields).length) {
         setFieldErrors((current) => ({ ...current, ...mapped.fields }))
       }
+      const generalMessage = [rejected?.message, ...mapped.general]
+        .filter(Boolean)
+        .join(' ')
+      toast.error(generalMessage || 'Login failed.')
     }
   }
 
@@ -94,18 +92,6 @@ function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
-          <AuthAlert
-            variant="error"
-            message={error}
-            details={serverErrors.general}
-          />
-          <AuthAlert
-            variant="success"
-            message={
-              signedInAs ? `Signed in successfully as ${signedInAs}.` : ''
-            }
-          />
-
           <AccountTypeSelector
             label="Sign in as"
             value={values.role}
@@ -157,7 +143,7 @@ function LoginPage() {
             <button
               type="button"
               onClick={() =>
-                setNotice(
+                toast.info(
                   'Password recovery is not available yet. Please contact your CareBridge administrator.',
                 )
               }
@@ -166,15 +152,6 @@ function LoginPage() {
               Forgot password?
             </button>
           </div>
-
-          {notice && (
-            <p
-              role="status"
-              className="rounded-xl bg-blue-50 p-3 text-xs font-medium text-blue-700"
-            >
-              {notice}
-            </p>
-          )}
 
           <AuthButton type="submit" loading={loading} loadingLabel="Signing in...">
             Login

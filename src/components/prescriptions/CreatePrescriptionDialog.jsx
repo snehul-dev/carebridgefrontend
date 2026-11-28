@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Loader2, Pill, Plus, Trash2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   createPrescription,
 } from '../../store/prescriptionsSlice'
@@ -11,7 +12,6 @@ import {
 import { CONSULTATION_STATUS } from '../../constants/consultation'
 import { formatDate, shortId } from '../../utils/format'
 import Button from '../ui/Button'
-import InlineAlert from '../ui/InlineAlert'
 
 const DOSAGE_FORM_OPTIONS = [
   'Tablet',
@@ -53,7 +53,6 @@ function CreatePrescriptionDialog({
   const [notes, setNotes] = useState('')
   const [items, setItems] = useState([{ ...EMPTY_ITEM }])
   const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
 
   const needsConsultationPicker = !fixedConsultationId
@@ -78,7 +77,6 @@ function CreatePrescriptionDialog({
       ),
     )
     setFieldErrors({})
-    setSubmitError(null)
   }
 
   const addItem = () => {
@@ -140,7 +138,6 @@ function CreatePrescriptionDialog({
     if (!validate()) return
 
     setSubmitting(true)
-    setSubmitError(null)
 
     try {
       const result = await dispatch(
@@ -166,7 +163,7 @@ function CreatePrescriptionDialog({
       onCreated?.(result)
       onClose()
     } catch (error) {
-      setSubmitError(
+      toast.error(
         error?.message || 'Unable to save this prescription. Please try again.',
       )
     } finally {
@@ -225,7 +222,6 @@ function CreatePrescriptionDialog({
                   onChange={(event) => {
                     setConsultationId(event.target.value)
                     setFieldErrors({})
-                    setSubmitError(null)
                   }}
                   className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                 >
@@ -286,7 +282,6 @@ function CreatePrescriptionDialog({
                     ...previous,
                     diagnosis: undefined,
                   }))
-                  setSubmitError(null)
                 }}
                 placeholder="e.g. Acute bacterial pharyngitis"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
@@ -311,7 +306,6 @@ function CreatePrescriptionDialog({
                     ...previous,
                     treatmentPlan: undefined,
                   }))
-                  setSubmitError(null)
                 }}
                 placeholder="e.g. Antibiotic course for 5 days, rest, and follow-up in one week"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
@@ -336,7 +330,6 @@ function CreatePrescriptionDialog({
                     ...previous,
                     clinicalNotes: undefined,
                   }))
-                  setSubmitError(null)
                 }}
                 placeholder="e.g. Patient reports sore throat and mild fever for 3 days"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
@@ -538,14 +531,11 @@ function CreatePrescriptionDialog({
               value={notes}
               onChange={(event) => {
                 setNotes(event.target.value)
-                setSubmitError(null)
               }}
               placeholder="Additional advice or follow-up notes..."
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
             />
           </label>
-
-          <InlineAlert variant="error" message={submitError} />
         </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 py-4">

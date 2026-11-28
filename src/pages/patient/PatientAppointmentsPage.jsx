@@ -6,10 +6,10 @@ import AppointmentCard from '../../components/appointments/AppointmentCard'
 import RescheduleDialog from '../../components/appointments/RescheduleDialog'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   cancelAppointment,
@@ -48,6 +48,9 @@ function PatientAppointmentsPage() {
   const [tab, setTab] = useState('all')
   const [rescheduleTarget, setRescheduleTarget] = useState(null)
   const [expandedId, setExpandedId] = useState(null)
+
+  useErrorToast(patientError)
+  useErrorToast(actionError)
 
   useEffect(() => {
     dispatch(fetchMyAppointments())
@@ -137,9 +140,6 @@ function PatientAppointmentsPage() {
           </Link>
         }
       />
-
-      <InlineAlert variant="error" message={patientError} className="mt-4" />
-      <InlineAlert variant="error" message={actionError} className="mt-3" />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {TABS.map((item) => (

@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Ban, X } from 'lucide-react'
+import { toast } from 'sonner'
 import Button from '../ui/Button'
-import InlineAlert from '../ui/InlineAlert'
 
 function RejectDialog({ title, description, onCancel, onSubmit }) {
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState(null)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -14,19 +13,15 @@ function RejectDialog({ title, description, onCancel, onSubmit }) {
     const trimmed = reason.trim()
 
     if (trimmed.length < 5) {
-      setError('Rejection reason must be at least 5 characters.')
+      toast.error('Rejection reason must be at least 5 characters.')
       return
     }
 
     setSubmitting(true)
-    setError(null)
 
     try {
       await onSubmit(trimmed)
-    } catch (submitError) {
-      setError(
-        submitError?.message || 'Unable to reject this application.',
-      )
+    } catch {
       setSubmitting(false)
     }
   }
@@ -73,7 +68,6 @@ function RejectDialog({ title, description, onCancel, onSubmit }) {
               value={reason}
               onChange={(event) => {
                 setReason(event.target.value)
-                setError(null)
               }}
               rows={4}
               minLength={5}
@@ -85,8 +79,6 @@ function RejectDialog({ title, description, onCancel, onSubmit }) {
               {reason.trim().length}/500
             </span>
           </label>
-
-          <InlineAlert variant="error" message={error} />
         </div>
 
         <div className="mt-6 flex justify-end gap-2">

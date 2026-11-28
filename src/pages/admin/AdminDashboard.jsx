@@ -13,12 +13,12 @@ import {
   XCircle,
 } from 'lucide-react'
 import Card from '../../components/ui/Card'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import StatCard from '../../components/ui/StatCard'
 import MonthlyAppointmentsChart from '../../components/admin/MonthlyAppointmentsChart'
 import PopularDoctorsList from '../../components/admin/PopularDoctorsList'
+import useErrorToast from '../../hooks/useErrorToast'
 import {
   fetchAppointmentStats,
   fetchAppointmentTrends,
@@ -115,12 +115,10 @@ function AdminDashboard() {
     'OngoingAppointments',
   ])
 
-  const errors = [
-    admin.entityCountsError,
-    admin.appointmentStatsError,
-    admin.appointmentTrendsError,
-    admin.popularDoctorsError,
-  ].filter(Boolean)
+  useErrorToast(admin.entityCountsError)
+  useErrorToast(admin.appointmentStatsError)
+  useErrorToast(admin.appointmentTrendsError)
+  useErrorToast(admin.popularDoctorsError)
 
   const loading =
     (admin.entityCountsStatus === 'loading' && !counts) ||
@@ -131,12 +129,6 @@ function AdminDashboard() {
       <PageHeader
         title="Admin dashboard"
         description="Platform-wide patient, doctor, lab and appointment overview."
-      />
-
-      <InlineAlert
-        variant="error"
-        message={errors.length ? errors[0] : ''}
-        details={errors.length > 1 ? errors.slice(1) : undefined}
       />
 
       {loading ? (

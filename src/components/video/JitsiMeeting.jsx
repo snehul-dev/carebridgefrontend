@@ -42,7 +42,9 @@ function JitsiMeeting({
 
     const parsed = parseMeetingLink(meetingLink)
     if (!parsed) {
-      latest.current.onError?.('The video room link is not valid.')
+      latest.current.onError?.(
+        'This video room link is not valid. Please try again later.',
+      )
       return undefined
     }
 
@@ -107,10 +109,10 @@ function JitsiMeeting({
           latest.current.onLeft?.()
         })
       })
-      .catch((error) => {
+      .catch(() => {
         if (!disposed) {
           latest.current.onError?.(
-            error?.message || 'Unable to start the video call.',
+            'Unable to start the video call. Please check your connection and try again.',
           )
         }
       })

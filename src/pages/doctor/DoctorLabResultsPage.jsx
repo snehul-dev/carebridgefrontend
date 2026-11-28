@@ -8,13 +8,14 @@ import {
   TestTube,
   User,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import { fetchDoctorLabResults, selectLab } from '../../store/labSlice'
 import { downloadLabResultPdfRequest } from '../../api/labApi'
@@ -39,8 +40,10 @@ function toneForInterpretation(interpretation) {
 function DoctorLabResultsPage() {
   const dispatch = useDispatch()
   const { results, resultsStatus, resultsError } = useSelector(selectLab)
+
+  useErrorToast(resultsError)
+
   const [downloadingId, setDownloadingId] = useState(null)
-  const [downloadError, setDownloadError] = useState(null)
   const [search, setSearch] = useState('')
   const [expandedId, setExpandedId] = useState(null)
 
@@ -87,13 +90,12 @@ function DoctorLabResultsPage() {
 
   const handleDownload = async (result) => {
     setDownloadingId(result.id)
-    setDownloadError(null)
 
     try {
       const { blob, filename } = await downloadLabResultPdfRequest(result.id)
       saveBlob(blob, filename)
     } catch (error) {
-      setDownloadError(
+      toast.error(
         extractApiError(error).message ||
           'The report PDF could not be downloaded.',
       )
@@ -118,9 +120,6 @@ function DoctorLabResultsPage() {
           </Button>
         }
       />
-
-      <InlineAlert variant="error" message={resultsError} className="mt-4" />
-      <InlineAlert variant="error" message={downloadError} className="mt-3" />
 
       {!loading && results.length > 0 && (
         <div className="mt-4">

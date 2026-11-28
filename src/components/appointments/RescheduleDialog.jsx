@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, Loader2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { useDispatch } from 'react-redux'
 import { getAvailabilityRequest } from '../../api/appointmentsApi'
 import { rescheduleAppointment } from '../../store/appointmentsSlice'
@@ -11,7 +12,6 @@ import {
   toIsoDate,
 } from '../../utils/format'
 import Button from '../ui/Button'
-import InlineAlert from '../ui/InlineAlert'
 
 function RescheduleDialog({ appointment, onClose }) {
   const dispatch = useDispatch()
@@ -20,10 +20,8 @@ function RescheduleDialog({ appointment, onClose }) {
   )
   const [slots, setSlots] = useState([])
   const [slotsStatus, setSlotsStatus] = useState('loading')
-  const [slotsError, setSlotsError] = useState(null)
   const [selectedSlot, setSelectedSlot] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -37,7 +35,7 @@ function RescheduleDialog({ appointment, onClose }) {
       })
       .catch((error) => {
         if (active) {
-          setSlotsError(extractApiError(error).message)
+          toast.error(extractApiError(error).message)
           setSlotsStatus('failed')
         }
       })
@@ -50,9 +48,7 @@ function RescheduleDialog({ appointment, onClose }) {
   const handleDateChange = (event) => {
     setDate(event.target.value)
     setSelectedSlot(null)
-    setSubmitError(null)
     setSlots([])
-    setSlotsError(null)
     setSlotsStatus('loading')
   }
 
@@ -60,7 +56,6 @@ function RescheduleDialog({ appointment, onClose }) {
     if (!selectedSlot) return
 
     setSubmitting(true)
-    setSubmitError(null)
 
     try {
       await dispatch(
@@ -71,11 +66,7 @@ function RescheduleDialog({ appointment, onClose }) {
         }),
       ).unwrap()
       onClose()
-    } catch (error) {
-      setSubmitError(
-        error?.message || 'Unable to reschedule this appointment.',
-      )
-    } finally {
+    } catch {
       setSubmitting(false)
     }
   }
@@ -135,10 +126,6 @@ function RescheduleDialog({ appointment, onClose }) {
               </div>
             )}
 
-            {slotsStatus === 'failed' && (
-              <InlineAlert variant="error" message={slotsError} />
-            )}
-
             {slotsStatus === 'succeeded' && slots.length === 0 && (
               <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
                 No available slots for this date.
@@ -169,8 +156,6 @@ function RescheduleDialog({ appointment, onClose }) {
               </div>
             )}
           </div>
-
-          <InlineAlert variant="error" message={submitError} />
         </div>
 
         <div className="mt-6 flex justify-end gap-2">

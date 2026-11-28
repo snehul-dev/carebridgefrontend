@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import {
@@ -9,6 +9,7 @@ import {
   TestTube,
   User,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import AuthLayout from '../../components/auth/AuthLayout'
 import AuthInput from '../../components/auth/AuthInput'
 import PasswordInput from '../../components/auth/PasswordInput'
@@ -16,7 +17,6 @@ import AccountTypeSelector from '../../components/auth/AccountTypeSelector'
 import PhoneInput from '../../components/auth/PhoneInput'
 import AuthSelect from '../../components/auth/AuthSelect'
 import AuthTextarea from '../../components/auth/AuthTextarea'
-import AuthAlert from '../../components/auth/AuthAlert'
 import AuthButton from '../../components/auth/AuthButton'
 import { GENDER_OPTIONS, ROLES, SPECIALIZATIONS } from '../../constants/auth'
 import {
@@ -112,17 +112,15 @@ function buildPayload(values) {
 
 function RegisterPage() {
   const dispatch = useDispatch()
-  const { loading, error, errors, registrationMessage } = useSelector(selectAuth)
+  const { loading } = useSelector(selectAuth)
   const [values, setValues] = useState(initialValues)
   const [fieldErrors, setFieldErrors] = useState({})
-  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     dispatch(clearAuthError())
     dispatch(clearRegistrationMessage())
   }, [dispatch])
 
-  const serverErrors = useMemo(() => mapServerErrors(errors), [errors])
   const isLab = values.accountType === ROLES.LAB
   const isDoctor = values.accountType === ROLES.DOCTOR
   const today = new Date()
@@ -153,14 +151,12 @@ function RegisterPage() {
   const handleAccountTypeChange = (accountType) => {
     setValues((current) => ({ ...current, accountType }))
     setFieldErrors({})
-    setNotice('')
     dispatch(clearAuthError())
     dispatch(clearRegistrationMessage())
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    setNotice('')
 
     const nextErrors = validateRegistration(values, values.accountType)
     setFieldErrors(nextErrors)
@@ -176,17 +172,22 @@ function RegisterPage() {
         : registerPatient
 
     try {
-      await dispatch(thunk(buildPayload(values))).unwrap()
+      const result = await dispatch(thunk(buildPayload(values))).unwrap()
       setValues((current) => ({
         ...current,
         password: '',
         confirmPassword: '',
       }))
+      toast.success(result?.message || 'Registration submitted successfully.')
     } catch (rejected) {
-      if (rejected?.errors?.length) {
-        const mapped = mapServerErrors(rejected.errors)
+      const mapped = mapServerErrors(rejected?.errors || [])
+      if (Object.keys(mapped.fields).length) {
         setFieldErrors((current) => ({ ...current, ...mapped.fields }))
       }
+      const generalMessage = [rejected?.message, ...mapped.general]
+        .filter(Boolean)
+        .join(' ')
+      toast.error(generalMessage || 'Registration failed.')
     }
   }
 
@@ -206,13 +207,6 @@ function RegisterPage() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
-          <AuthAlert
-            variant="error"
-            message={error}
-            details={serverErrors.general}
-          />
-          <AuthAlert variant="success" message={registrationMessage} />
-
           <AccountTypeSelector
             value={values.accountType}
             onChange={handleAccountTypeChange}
@@ -577,7 +571,7 @@ function RegisterPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setNotice(
+                      toast.info(
                         'Terms and Conditions are not available yet. Please contact your CareBridge administrator.',
                       )
                     }
@@ -589,7 +583,7 @@ function RegisterPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setNotice(
+                      toast.info(
                         'The Privacy Policy is not available yet. Please contact your CareBridge administrator.',
                       )
                     }
@@ -606,15 +600,6 @@ function RegisterPage() {
                 </p>
               )}
             </div>
-
-            {notice && (
-              <p
-                role="status"
-                className="rounded-xl bg-blue-50 p-3 text-xs font-medium text-blue-700"
-              >
-                {notice}
-              </p>
-            )}
           </section>
 
           <AuthButton

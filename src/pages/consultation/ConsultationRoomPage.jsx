@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -12,10 +13,10 @@ import {
   VideoOff,
 } from 'lucide-react'
 import Badge from '../../components/ui/Badge'
-import InlineAlert from '../../components/ui/InlineAlert'
 import CallControls from '../../components/video/CallControls'
 import JitsiMeeting from '../../components/video/JitsiMeeting'
 import PreJoinLobby from '../../components/video/PreJoinLobby'
+import useErrorToast from '../../hooks/useErrorToast'
 import { selectAuth } from '../../store/authSlice'
 import {
   completeConsultation,
@@ -41,6 +42,9 @@ function ConsultationRoomPage() {
     actionError,
   } = useSelector(selectConsultations)
 
+  useErrorToast(selectedError)
+  useErrorToast(actionError)
+
   const apiRef = useRef(null)
   const [phase, setPhase] = useState('lobby')
   const [joined, setJoined] = useState(false)
@@ -54,6 +58,7 @@ function ConsultationRoomPage() {
     devices: undefined,
   })
   const [callError, setCallError] = useState(null)
+  const lastCallError = useRef(null)
 
   const isDoctor = user?.role === 'Doctor'
   const home = getRoleHome(user?.role)
@@ -95,10 +100,11 @@ function ConsultationRoomPage() {
     setJoinOptions(options)
     setAudioMuted(options.audioMuted)
     setVideoMuted(options.videoMuted)
-    setCallError(null)
     setPhase('call')
     setJoined(false)
     setParticipantCount(0)
+    setCallError(null)
+    lastCallError.current = null
   }
 
   const handleLeft = () => {
@@ -137,16 +143,25 @@ function ConsultationRoomPage() {
     )
   }
 
+  const handleCallError = (message) => {
+    if (lastCallError.current === message) return
+    lastCallError.current = message
+    setCallError(message)
+    toast.error(message)
+  }
+
   const handleRetryCall = () => {
     setCallError(null)
+    lastCallError.current = null
     setJoined(false)
   }
 
   const handleRejoin = () => {
-    setCallError(null)
     setJoined(false)
     setParticipantCount(0)
     setPhase('lobby')
+    setCallError(null)
+    lastCallError.current = null
   }
 
   return (
@@ -198,12 +213,6 @@ function ConsultationRoomPage() {
           </Link>
         </div>
       </header>
-
-      <InlineAlert
-        variant="error"
-        message={actionError}
-        className="mx-4 mt-3 shrink-0"
-      />
 
       <main className="relative min-h-0 flex-1">
         {selectedStatus === 'loading' && !selected && (
@@ -345,7 +354,11 @@ function ConsultationRoomPage() {
           />
         )}
 
-        {selected && !isCompleted && hasLink && phase === 'call' && !callError && (
+        {selected &&
+          !isCompleted &&
+          hasLink &&
+          phase === 'call' &&
+          !callError && (
           <div className="relative h-full w-full">
             <JitsiMeeting
               key={selected.meetingLink}
@@ -361,7 +374,7 @@ function ConsultationRoomPage() {
               onParticipantCountChange={handleParticipantCount}
               onJoined={() => setJoined(true)}
               onLeft={handleLeft}
-              onError={setCallError}
+              onError={handleCallError}
             />
 
             {!joined && (
@@ -389,27 +402,31 @@ function ConsultationRoomPage() {
           </div>
         )}
 
-        {selected && !isCompleted && hasLink && phase === 'call' && callError && (
-          <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/10">
-              <VideoOff className="h-7 w-7 text-rose-400" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-white">
-                The video call could not start
-              </p>
-              <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
-                {callError}
-              </p>
+        {selected &&
+          !isCompleted &&
+          hasLink &&
+          phase === 'call' &&
+          callError && (
+            <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/10">
+                <VideoOff className="h-7 w-7 text-rose-400" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-white">
+                  The video call could not start
+                </p>
+                <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
+                  {callError}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRetryCall}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+              >
+                Try again
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleRetryCall}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
-            >
-              Try again
-            </button>
-          </div>
         )}
 
         {selected && !isCompleted && hasLink && phase === 'post' && (

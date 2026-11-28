@@ -11,15 +11,16 @@ import {
   FileText,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { getAdminLabByIdRequest } from '../../api/adminApi'
 import RejectDialog from '../../components/admin/RejectDialog'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   approveLab,
@@ -58,7 +59,6 @@ function AdminLabsPage() {
 
   const [viewedLab, setViewedLab] = useState(null)
   const [viewLoading, setViewLoading] = useState(false)
-  const [viewError, setViewError] = useState(null)
   const [rejectTarget, setRejectTarget] = useState(null)
 
   useEffect(() => {
@@ -72,6 +72,14 @@ function AdminLabsPage() {
       dispatch(clearAdminActionError())
     }
   }, [dispatch])
+
+  useErrorToast(admin.actionError)
+  useErrorToast(admin.pendingLabsError)
+  useErrorToast(
+    viewedLab?.rejectionReason
+      ? `Rejection reason: ${viewedLab.rejectionReason}`
+      : '',
+  )
 
   const labs = admin.pendingLabs ?? []
 
@@ -90,7 +98,6 @@ function AdminLabsPage() {
     admin.pendingLabsStatus === 'idle'
 
   const openDetails = async (labId) => {
-    setViewError(null)
     setViewLoading(true)
     setViewedLab({ labId })
 
@@ -99,7 +106,7 @@ function AdminLabsPage() {
       setViewedLab(unwrapApiResponse(response))
     } catch (error) {
       setViewedLab(null)
-      setViewError(extractApiError(error).message)
+      toast.error(extractApiError(error).message)
     } finally {
       setViewLoading(false)
     }
@@ -107,7 +114,6 @@ function AdminLabsPage() {
 
   const closeDetails = () => {
     setViewedLab(null)
-    setViewError(null)
   }
 
   const handleApprove = async (labId) => {
@@ -143,11 +149,6 @@ function AdminLabsPage() {
         title="Lab verification"
         description="Review pending lab applications — view full details, then approve or reject."
         actions={<Badge tone="amber">{labs.length} pending</Badge>}
-      />
-
-      <InlineAlert
-        variant="error"
-        message={admin.actionError || admin.pendingLabsError || ''}
       />
 
       {loading ? (
@@ -248,10 +249,6 @@ function AdminLabsPage() {
         </p>
       )}
 
-      {viewError && (
-        <InlineAlert variant="error" message={viewError} />
-      )}
-
       {(viewedLab || viewLoading) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
@@ -317,13 +314,6 @@ function AdminLabsPage() {
                       </div>
                     </div>
                   </div>
-
-                  {viewedLab.rejectionReason && (
-                    <InlineAlert
-                      variant="error"
-                      message={`Rejection reason: ${viewedLab.rejectionReason}`}
-                    />
-                  )}
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <DetailRow

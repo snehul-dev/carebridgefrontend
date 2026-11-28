@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { FlaskConical, Plus, Trash2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { createLabOrder } from '../../store/labSlice'
 import { shortId } from '../../utils/format'
 import Button from '../ui/Button'
-import InlineAlert from '../ui/InlineAlert'
 
 const EMPTY_ITEM = {
   testName: '',
@@ -17,7 +17,6 @@ function CreateLabOrderDialog({ consultationId, onClose, onCreated }) {
   const [clinicalNotes, setClinicalNotes] = useState('')
   const [items, setItems] = useState([{ ...EMPTY_ITEM }])
   const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
 
   const updateItem = (index, key, value) => {
@@ -27,7 +26,6 @@ function CreateLabOrderDialog({ consultationId, onClose, onCreated }) {
       ),
     )
     setFieldErrors({})
-    setSubmitError(null)
   }
 
   const addItem = () => {
@@ -67,7 +65,6 @@ function CreateLabOrderDialog({ consultationId, onClose, onCreated }) {
     if (!validate()) return
 
     setSubmitting(true)
-    setSubmitError(null)
 
     try {
       const result = await dispatch(
@@ -85,7 +82,7 @@ function CreateLabOrderDialog({ consultationId, onClose, onCreated }) {
       onCreated?.(result)
       onClose()
     } catch (error) {
-      setSubmitError(
+      toast.error(
         error?.message || 'Unable to create this lab request. Please try again.',
       )
     } finally {
@@ -229,14 +226,11 @@ function CreateLabOrderDialog({ consultationId, onClose, onCreated }) {
               value={clinicalNotes}
               onChange={(event) => {
                 setClinicalNotes(event.target.value)
-                setSubmitError(null)
               }}
               placeholder="Reason for the tests, symptoms, diagnosis context..."
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
             />
           </label>
-
-          <InlineAlert variant="error" message={submitError} />
         </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 py-4">

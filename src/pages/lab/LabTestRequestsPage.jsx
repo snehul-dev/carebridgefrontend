@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { toast } from 'sonner'
 import {
   CheckCircle2,
   ChevronDown,
@@ -14,10 +15,10 @@ import {
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   acceptLabOrder,
@@ -68,11 +69,14 @@ function LabTestRequestsPage() {
   const dispatch = useDispatch()
   const { labOrders, labOrdersStatus, labOrdersError, pendingActionId, actionError } =
     useSelector(selectLab)
+
+  useErrorToast(labOrdersError)
+  useErrorToast(actionError)
+
   const [tab, setTab] = useState('all')
   const [expandedId, setExpandedId] = useState(null)
   const [resultsOrderId, setResultsOrderId] = useState(null)
   const [resultRows, setResultRows] = useState([])
-  const [resultsError, setResultsError] = useState(null)
 
   useEffect(() => {
     if (labOrdersStatus === 'idle') {
@@ -155,11 +159,10 @@ function LabTestRequestsPage() {
     const items = Array.isArray(order.items) ? order.items : []
 
     if (items.length === 0) {
-      setResultsError('This order has no test items to record results for.')
+      toast.error('This order has no test items to record results for.')
       return
     }
 
-    setResultsError(null)
     setResultsOrderId(order.id)
     setExpandedId(order.id)
     setResultRows(
@@ -174,7 +177,6 @@ function LabTestRequestsPage() {
   const closeResultsForm = () => {
     setResultsOrderId(null)
     setResultRows([])
-    setResultsError(null)
   }
 
   const updateResultRow = (index, field, value) => {
@@ -196,7 +198,7 @@ function LabTestRequestsPage() {
       }))
 
     if (results.length === 0) {
-      setResultsError('Enter a result value for at least one test.')
+      toast.error('Enter a result value for at least one test.')
       return
     }
 
@@ -206,8 +208,6 @@ function LabTestRequestsPage() {
       )
       if (!confirmed) return
     }
-
-    setResultsError(null)
 
     try {
       await dispatch(
@@ -232,10 +232,6 @@ function LabTestRequestsPage() {
           </Button>
         }
       />
-
-      <InlineAlert variant="error" message={labOrdersError} className="mt-4" />
-      <InlineAlert variant="error" message={actionError} className="mt-3" />
-      <InlineAlert variant="error" message={resultsError} className="mt-3" />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {TABS.map((item) => (

@@ -4,10 +4,10 @@ import { CalendarClock, ChevronDown, ChevronUp, FlaskConical, Search } from 'luc
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import { fetchMyLabOrders, selectLab } from '../../store/labSlice'
 import {
@@ -26,6 +26,9 @@ import { cn } from '../../utils/cn'
 function DoctorLabOrdersPage() {
   const dispatch = useDispatch()
   const { myOrders, myOrdersStatus, myOrdersError } = useSelector(selectLab)
+
+  useErrorToast(myOrdersError)
+
   const [search, setSearch] = useState('')
   const [expandedId, setExpandedId] = useState(null)
 
@@ -78,8 +81,6 @@ function DoctorLabOrdersPage() {
           </Button>
         }
       />
-
-      <InlineAlert variant="error" message={myOrdersError} className="mt-4" />
 
       {!loading && myOrders.length > 0 && (
         <div className="mt-4">

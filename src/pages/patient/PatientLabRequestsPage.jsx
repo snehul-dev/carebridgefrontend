@@ -14,11 +14,11 @@ import {
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
 
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 
 import {
@@ -78,6 +78,9 @@ function PatientLabRequestsPage() {
   const [expandedOrderId, setExpandedOrderId] = useState(null)
   const [pickerOrderId, setPickerOrderId] = useState(null)
   const [labQuery, setLabQuery] = useState('')
+
+  useErrorToast(patientOrdersError)
+  useErrorToast(actionError)
 
   // Fetch initial data
   useEffect(() => {
@@ -214,19 +217,6 @@ function PatientLabRequestsPage() {
             Refresh
           </Button>
         }
-      />
-
-      {/* Alerts */}
-      <InlineAlert
-        variant="error"
-        message={patientOrdersError}
-        className="mt-4"
-      />
-
-      <InlineAlert
-        variant="error"
-        message={actionError}
-        className="mt-3"
       />
 
       {/* Tabs */}

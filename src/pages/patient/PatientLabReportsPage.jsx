@@ -9,15 +9,16 @@ import {
   MapPin,
   TestTube,
 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
 
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 
 import {
@@ -43,7 +44,8 @@ function PatientLabReportsPage() {
 
   const [expandedResultId, setExpandedResultId] = useState(null)
   const [downloadingId, setDownloadingId] = useState(null)
-  const [downloadError, setDownloadError] = useState(null)
+
+  useErrorToast(resultsError)
 
   // Fetch lab results
   useEffect(() => {
@@ -82,7 +84,6 @@ function PatientLabReportsPage() {
   // Download PDF
   const handleDownload = async (result) => {
     setDownloadingId(result.id)
-    setDownloadError(null)
 
     try {
       const { blob, filename } =
@@ -90,7 +91,7 @@ function PatientLabReportsPage() {
 
       saveBlob(blob, filename)
     } catch (error) {
-      setDownloadError(
+      toast.error(
         extractApiError(error).message ||
           'The report PDF could not be downloaded.',
       )
@@ -116,19 +117,6 @@ function PatientLabReportsPage() {
             Refresh
           </Button>
         }
-      />
-
-      {/* Error Alerts */}
-      <InlineAlert
-        variant="error"
-        message={resultsError}
-        className="mt-4"
-      />
-
-      <InlineAlert
-        variant="error"
-        message={downloadError}
-        className="mt-3"
       />
 
       {/* Loading */}

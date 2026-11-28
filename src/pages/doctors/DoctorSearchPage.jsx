@@ -5,9 +5,9 @@ import DoctorCard from '../../components/doctors/DoctorCard'
 import DoctorFilters from '../../components/doctors/DoctorFilters'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   clearDoctorFilters,
@@ -22,6 +22,8 @@ function DoctorSearchPage() {
   const dispatch = useDispatch()
   const { items, status, error, filters } = useSelector(selectDoctors)
   const [values, setValues] = useState(filters)
+
+  useErrorToast(error)
 
   const {
     page,
@@ -84,8 +86,7 @@ function DoctorSearchPage() {
       </div>
 
       {status === 'failed' && (
-        <div className="mt-4 space-y-2">
-          <InlineAlert variant="error" message={error} />
+        <div className="mt-4">
           <Button variant="outline" size="sm" onClick={handleSearch}>
             Try again
           </Button>

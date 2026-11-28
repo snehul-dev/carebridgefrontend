@@ -7,14 +7,15 @@ import {
   FileText,
   Stethoscope,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   fetchMyPrescriptions,
@@ -30,7 +31,8 @@ function PatientPrescriptionsPage() {
   const { items, itemsStatus, itemsError } = useSelector(selectPrescriptions)
   const [expandedId, setExpandedId] = useState(null)
   const [downloadingId, setDownloadingId] = useState(null)
-  const [downloadError, setDownloadError] = useState(null)
+
+  useErrorToast(itemsError)
 
   useEffect(() => {
     if (itemsStatus === 'idle') {
@@ -57,7 +59,6 @@ function PatientPrescriptionsPage() {
 
   const handleDownload = async (prescription) => {
     setDownloadingId(prescription.id)
-    setDownloadError(null)
 
     try {
       const { blob, filename } = await downloadPrescriptionPdfRequest(
@@ -65,7 +66,7 @@ function PatientPrescriptionsPage() {
       )
       saveBlob(blob, filename)
     } catch (error) {
-      setDownloadError(
+      toast.error(
         extractApiError(error).message ||
           'The PDF could not be downloaded. It may not be generated yet.',
       )
@@ -89,13 +90,6 @@ function PatientPrescriptionsPage() {
             Refresh
           </Button>
         }
-      />
-
-      <InlineAlert variant="error" message={itemsError} className="mt-4" />
-      <InlineAlert
-        variant="error"
-        message={downloadError}
-        className="mt-3"
       />
 
       {loading ? (

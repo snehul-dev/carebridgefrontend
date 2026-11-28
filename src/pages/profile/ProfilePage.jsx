@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   CalendarDays,
   Camera,
@@ -16,9 +17,9 @@ import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
+import useErrorToast, { useToastMessage } from '../../hooks/useErrorToast'
 import { GENDER_OPTIONS, ROLES } from '../../constants/auth'
 import {
   clearProfileSaveError,
@@ -74,9 +75,14 @@ function ProfileForm() {
   const appointments = useSelector(selectAppointments)
   const lab = useSelector(selectLab)
 
+  useErrorToast(profile.saveError)
+  useErrorToast(profile.pictureError)
+  useToastMessage(
+    profile.pictureStatus === 'succeeded' ? 'Profile picture updated.' : '',
+    'success',
+  )
+
   const [form, setForm] = useState(() => buildForm(profile.data))
-  const [formError, setFormError] = useState(null)
-  const [saved, setSaved] = useState(false)
   const pictureInputRef = useRef(null)
 
   // Sync form when server profile data changes (initial load / post-save refresh).
@@ -111,18 +117,13 @@ function ProfileForm() {
   }, [dispatch, isPatient])
 
   const setField = (key, value) => {
-    setSaved(false)
-    setFormError(null)
     dispatch(clearProfileSaveError())
     setForm((current) => ({ ...current, [key]: value }))
   }
 
   const handleSave = async () => {
-    setSaved(false)
-    setFormError(null)
-
     if (!form.firstName.trim() || !form.lastName.trim()) {
-      setFormError('First name and last name are required.')
+      toast.error('First name and last name are required.')
       return
     }
 
@@ -146,13 +147,11 @@ function ProfileForm() {
       if (fresh) {
         setForm(buildForm(fresh))
       }
-      setSaved(true)
+      toast.success('Profile updated successfully.')
     } catch {
       return null
     }
   }
-
-  const errorMessage = formError || profile.saveError
 
   const handlePickPicture = () => {
     pictureInputRef.current?.click()
@@ -170,13 +169,6 @@ function ProfileForm() {
       <PageHeader
         title="Profile"
         description="Manage your personal and medical details."
-      />
-
-      <InlineAlert variant="error" message={errorMessage} className="mt-4" />
-      <InlineAlert
-        variant="success"
-        message={saved ? 'Profile updated successfully.' : ''}
-        className="mt-3"
       />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
@@ -421,21 +413,6 @@ function ProfileForm() {
           <p className="mt-3 text-[11px] text-slate-400">
             JPEG, PNG or WEBP · max 5 MB
           </p>
-          <InlineAlert
-            variant="success"
-            message={
-              profile.pictureStatus === 'succeeded'
-                ? 'Profile picture updated.'
-                : ''
-            }
-            className="mt-3"
-          />
-          <InlineAlert
-            variant="error"
-            message={profile.pictureError}
-            className="mt-3"
-          />
-
           <dl className="mt-4 space-y-3 border-t border-slate-100 pt-4">
             <div>
               <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
@@ -673,6 +650,8 @@ function ProfilePage() {
   const dispatch = useDispatch()
   const profile = useSelector(selectProfile)
 
+  useErrorToast(profile.error)
+
   useEffect(() => {
     // Always refresh when the page mounts so the latest saved values show
     dispatch(fetchMyProfile())
@@ -682,7 +661,6 @@ function ProfilePage() {
     return (
       <div>
         <PageHeader title="Profile" description="Manage your personal details." />
-        <InlineAlert variant="error" message={profile.error} className="mt-4" />
         <Button className="mt-4" onClick={() => dispatch(fetchMyProfile())}>
           Try again
         </Button>

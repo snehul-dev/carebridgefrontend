@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { CalendarOff, Clock, Plus, Save, Trash2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
+import useErrorToast, { useToastMessage } from '../../hooks/useErrorToast'
 import {
   clearLeaveActionError,
   clearSaveStatus,
@@ -106,15 +107,19 @@ function DoctorSchedulePage() {
     leaveActionMessage,
   } = useSelector(selectSchedule)
 
+  useErrorToast(scheduleError)
+  useErrorToast(saveError)
+  useErrorToast(leavesError)
+  useErrorToast(leaveActionError)
+  useToastMessage(leaveActionMessage, 'success')
+
   const [windowDates] = useState(() => buildWindowDates(AVAILABILITY_WINDOW_DAYS))
   const [draft, setDraft] = useState(() => buildDraftSlots(schedule))
-  const [hoursError, setHoursError] = useState(null)
   const [leaveForm, setLeaveForm] = useState({
     startDate: '',
     endDate: '',
     reason: '',
   })
-  const [leaveFormError, setLeaveFormError] = useState(null)
 
   useEffect(() => {
     if (scheduleStatus === 'idle') {
@@ -146,11 +151,15 @@ function DoctorSchedulePage() {
     diff.updates.length > 0 ||
     diff.additions.length > 0
 
+  const saveMessage =
+    saveStatus === 'succeeded' && !dirty ? 'Schedule saved.' : null
+
+  useToastMessage(saveMessage, 'success')
+
   const updateSlot = (key, patch) => {
     setDraft((current) =>
       current.map((slot) => (slot.key === key ? { ...slot, ...patch } : slot)),
     )
-    setHoursError(null)
     dispatch(clearSaveStatus())
   }
 
@@ -164,13 +173,11 @@ function DoctorSchedulePage() {
         endTime: '17:00',
       },
     ])
-    setHoursError(null)
     dispatch(clearSaveStatus())
   }
 
   const removeSlot = (key) => {
     setDraft((current) => current.filter((slot) => slot.key !== key))
-    setHoursError(null)
     dispatch(clearSaveStatus())
   }
 
@@ -179,12 +186,12 @@ function DoctorSchedulePage() {
       const dayLabel = `${formatWeekday(slot.availableDate)}, ${formatDate(slot.availableDate)}`
 
       if (!slot.startTime || !slot.endTime) {
-        setHoursError(`${dayLabel}: choose both a start and an end time.`)
+        toast.error(`${dayLabel}: choose both a start and an end time.`)
         return
       }
 
       if (slot.endTime <= slot.startTime) {
-        setHoursError(`${dayLabel}: the end time must be after the start time.`)
+        toast.error(`${dayLabel}: the end time must be after the start time.`)
         return
       }
     }
@@ -202,13 +209,11 @@ function DoctorSchedulePage() {
       for (let index = 1; index < sorted.length; index += 1) {
         if (sorted[index].startTime < sorted[index - 1].endTime) {
           const dayLabel = `${formatWeekday(availableDate)}, ${formatDate(availableDate)}`
-          setHoursError(`${dayLabel}: two time slots overlap.`)
+          toast.error(`${dayLabel}: two time slots overlap.`)
           return
         }
       }
     }
-
-    setHoursError(null)
 
     try {
       await dispatch(saveWeeklySchedule(diff)).unwrap()
@@ -221,16 +226,14 @@ function DoctorSchedulePage() {
     event.preventDefault()
 
     if (!leaveForm.startDate || !leaveForm.endDate) {
-      setLeaveFormError('Choose both a start and an end date.')
+      toast.error('Choose both a start and an end date.')
       return
     }
 
     if (leaveForm.endDate < leaveForm.startDate) {
-      setLeaveFormError('The end date cannot be before the start date.')
+      toast.error('The end date cannot be before the start date.')
       return
     }
-
-    setLeaveFormError(null)
 
     try {
       await dispatch(
@@ -300,21 +303,6 @@ function DoctorSchedulePage() {
               Save
             </Button>
           </div>
-
-          <InlineAlert
-            variant="error"
-            message={scheduleError || saveError || hoursError}
-            className="mt-4"
-          />
-          <InlineAlert
-            variant="success"
-            message={
-              saveStatus === 'succeeded' && !dirty
-                ? 'Schedule saved.'
-                : null
-            }
-            className="mt-4"
-          />
 
           {scheduleLoading ? (
             <LoadingState label="Loading your schedule..." className="mt-4" />
@@ -431,7 +419,6 @@ function DoctorSchedulePage() {
                       ...current,
                       startDate: event.target.value,
                     }))
-                    setLeaveFormError(null)
                     dispatch(clearLeaveActionError())
                   }}
                   className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -450,7 +437,6 @@ function DoctorSchedulePage() {
                       ...current,
                       endDate: event.target.value,
                     }))
-                    setLeaveFormError(null)
                     dispatch(clearLeaveActionError())
                   }}
                   className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -471,17 +457,11 @@ function DoctorSchedulePage() {
                     ...current,
                     reason: event.target.value,
                   }))
-                  setLeaveFormError(null)
                   dispatch(clearLeaveActionError())
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </label>
-
-            <InlineAlert
-              variant="error"
-              message={leaveFormError || leaveActionError}
-            />
 
             <Button
               type="submit"
@@ -496,17 +476,6 @@ function DoctorSchedulePage() {
             <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
               Your leave
             </h3>
-
-            <InlineAlert
-              variant="error"
-              message={leavesError}
-              className="mt-3"
-            />
-            <InlineAlert
-              variant="success"
-              message={leaveActionMessage}
-              className="mt-3"
-            />
 
             {leavesLoading ? (
               <LoadingState label="Loading leave requests..." className="mt-3" />

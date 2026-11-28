@@ -16,10 +16,10 @@ import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import StatCard from '../../components/ui/StatCard'
+import useErrorToast from '../../hooks/useErrorToast'
 import { selectAuth } from '../../store/authSlice'
 import { selectProfile } from '../../store/profileSlice'
 import {
@@ -58,6 +58,10 @@ function LabDashboard() {
     pendingActionId,
     actionError,
   } = useSelector(selectLab)
+
+  useErrorToast(profile.error)
+  useErrorToast(labOrdersError)
+  useErrorToast(actionError)
 
   const data = profile.data
   const lab = data?.labProfile
@@ -132,10 +136,6 @@ function LabDashboard() {
           </Button>
         }
       />
-
-      <InlineAlert variant="error" message={profile.error} />
-      <InlineAlert variant="error" message={labOrdersError} />
-      <InlineAlert variant="error" message={actionError} className="mt-3" />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

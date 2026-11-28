@@ -9,13 +9,14 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
 import CreatePrescriptionDialog from '../../components/prescriptions/CreatePrescriptionDialog'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   fetchDoctorPrescriptions,
@@ -35,9 +36,10 @@ function DoctorPrescriptionsPage() {
   const [expandedId, setExpandedId] = useState(null)
   const [downloadingId, setDownloadingId] = useState(null)
   const [generatingId, setGeneratingId] = useState(null)
-  const [actionError, setActionError] = useState(null)
   const [search, setSearch] = useState('')
   const [showCreateDialog, setShowCreateDialog] = useState(false)
+
+  useErrorToast(itemsError)
 
   useEffect(() => {
     if (itemsStatus === 'idle') {
@@ -87,7 +89,6 @@ function DoctorPrescriptionsPage() {
 
   const handleDownload = async (prescription) => {
     setDownloadingId(prescription.id)
-    setActionError(null)
 
     try {
       const { blob, filename } = await downloadPrescriptionPdfRequest(
@@ -95,7 +96,7 @@ function DoctorPrescriptionsPage() {
       )
       saveBlob(blob, filename)
     } catch (error) {
-      setActionError(
+      toast.error(
         extractApiError(error).message ||
           'The PDF could not be downloaded. It may not be generated yet.',
       )
@@ -106,23 +107,29 @@ function DoctorPrescriptionsPage() {
 
   const handleGeneratePdf = async (prescription) => {
     setGeneratingId(prescription.id)
-    setActionError(null)
 
     try {
-      await generatePrescriptionPdfRequest(prescription.id)
-      await dispatch(fetchDoctorPrescriptions()).unwrap()
-    } catch (error) {
-      setActionError(
-        extractApiError(error).message ||
-          'The PDF could not be generated for this prescription.',
-      )
+      try {
+        await generatePrescriptionPdfRequest(prescription.id)
+      } catch (error) {
+        toast.error(
+          extractApiError(error).message ||
+            'The PDF could not be generated for this prescription.',
+        )
+        return
+      }
+
+      try {
+        await dispatch(fetchDoctorPrescriptions()).unwrap()
+      } catch {
+        return null
+      }
     } finally {
       setGeneratingId(null)
     }
   }
 
   const loading = itemsStatus === 'loading' && items.length === 0
-  const errorMessage = itemsError || actionError
 
   return (
     <div>
@@ -143,8 +150,6 @@ function DoctorPrescriptionsPage() {
           </div>
         }
       />
-
-      <InlineAlert variant="error" message={errorMessage} className="mt-4" />
 
       {!loading && items.length > 0 && (
         <div className="mt-4">

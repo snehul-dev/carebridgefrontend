@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Mic, MicOff, Video, VideoOff } from 'lucide-react'
+import { Mic, MicOff, Video, VideoOff } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '../../utils/cn'
 
 function stopStream(stream) {
@@ -30,7 +31,6 @@ function PreJoinLobby({
   const [audioInputId, setAudioInputId] = useState('')
   const [videoInputId, setVideoInputId] = useState('')
   const [level, setLevel] = useState(0)
-  const [error, setError] = useState(null)
   const [starting, setStarting] = useState(true)
 
   useEffect(() => {
@@ -139,7 +139,6 @@ function PreJoinLobby({
         setVideoInputs(nextVideoInputs)
         setAudioInputId((current) => current || nextAudioInputs[0]?.deviceId || '')
         setVideoInputId((current) => current || nextVideoInputs[0]?.deviceId || '')
-        setError(null)
         startMeter(localStream)
       } catch (streamError) {
         if (cancelled) return
@@ -148,15 +147,15 @@ function PreJoinLobby({
           streamError?.name === 'NotAllowedError' ||
           streamError?.name === 'PermissionDeniedError'
         ) {
-          setError(
+          toast.error(
             'Camera and microphone access was blocked. You can still join — the call will ask for permission again.',
           )
         } else if (streamError?.name === 'NotFoundError') {
-          setError(
+          toast.error(
             'No camera or microphone was found. You can still join without one.',
           )
         } else {
-          setError('Camera and microphone could not be started.')
+          toast.error('Camera and microphone could not be started.')
         }
       } finally {
         if (!cancelled) setStarting(false)
@@ -233,20 +232,11 @@ function PreJoinLobby({
           </div>
         )}
 
-        {(starting || error) && (
+        {starting && (
           <div className="absolute inset-0 grid place-items-center bg-slate-900/90 px-6 text-center">
-            {starting ? (
-              <p className="text-xs font-medium text-slate-400">
-                Starting your devices...
-              </p>
-            ) : (
-              <div className="flex flex-col items-center gap-2">
-                <AlertCircle className="h-6 w-6 text-amber-400" />
-                <p className="max-w-sm text-xs leading-5 text-slate-400">
-                  {error}
-                </p>
-              </div>
-            )}
+            <p className="text-xs font-medium text-slate-400">
+              Starting your devices...
+            </p>
           </div>
         )}
 
@@ -256,7 +246,7 @@ function PreJoinLobby({
           </span>
         </div>
 
-        {!error && !starting && (
+        {!starting && (
           <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 backdrop-blur">
             <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
               Mic

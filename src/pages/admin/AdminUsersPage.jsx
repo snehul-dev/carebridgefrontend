@@ -14,10 +14,10 @@ import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   activateUser,
@@ -56,6 +56,9 @@ function AdminUsersPage() {
       dispatch(clearAdminActionError())
     }
   }, [dispatch])
+
+  useErrorToast(admin.actionError)
+  useErrorToast(admin.usersError)
 
   const users = admin.users ?? []
   const loading =
@@ -103,11 +106,6 @@ function AdminUsersPage() {
         actions={
           <Badge tone="blue">{users.length} total</Badge>
         }
-      />
-
-      <InlineAlert
-        variant="error"
-        message={admin.actionError || admin.usersError || ''}
       />
 
       <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-sm sm:max-w-md">

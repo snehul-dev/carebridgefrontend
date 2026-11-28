@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { HeartPulse, X } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   clearCreateMedicalRecordError,
   createMedicalRecord,
 } from '../../store/medicalRecordsSlice'
 import { shortId } from '../../utils/format'
 import Button from '../ui/Button'
-import InlineAlert from '../ui/InlineAlert'
 
 const INPUT_CLASS =
   'h-11 w-full rounded-xl border border-slate-200 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100'
@@ -23,7 +23,6 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
   const [treatmentPlan, setTreatmentPlan] = useState('')
   const [followUpDate, setFollowUpDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
 
   const handleSubmit = async () => {
@@ -38,7 +37,6 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
     if (Object.keys(errors).length > 0) return
 
     setSubmitting(true)
-    setSubmitError(null)
     dispatch(clearCreateMedicalRecordError())
 
     try {
@@ -56,7 +54,7 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
       onCreated?.(result)
       onClose()
     } catch (error) {
-      setSubmitError(
+      toast.error(
         error?.message || 'Unable to save medical history. Please try again.',
       )
     } finally {
@@ -108,7 +106,6 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
               onChange={(event) => {
                 setDiagnosis(event.target.value)
                 setFieldErrors({})
-                setSubmitError(null)
               }}
               className={INPUT_CLASS}
               placeholder="e.g. Acute viral pharyngitis"
@@ -127,7 +124,6 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
               value={symptoms}
               onChange={(event) => {
                 setSymptoms(event.target.value)
-                setSubmitError(null)
               }}
               className={TEXTAREA_CLASS}
               placeholder="Presenting symptoms reported by the patient..."
@@ -141,7 +137,6 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
               value={clinicalNotes}
               onChange={(event) => {
                 setClinicalNotes(event.target.value)
-                setSubmitError(null)
               }}
               className={TEXTAREA_CLASS}
               placeholder="Observations, exam findings, context..."
@@ -155,7 +150,6 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
               value={treatmentPlan}
               onChange={(event) => {
                 setTreatmentPlan(event.target.value)
-                setSubmitError(null)
               }}
               className={TEXTAREA_CLASS}
               placeholder="Recommended care, advice, next steps..."
@@ -169,13 +163,10 @@ function CreateMedicalRecordDialog({ consultationId, patientLabel, onClose, onCr
               value={followUpDate}
               onChange={(event) => {
                 setFollowUpDate(event.target.value)
-                setSubmitError(null)
               }}
               className={INPUT_CLASS}
             />
           </label>
-
-          <InlineAlert variant="error" message={submitError} />
         </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 py-4">

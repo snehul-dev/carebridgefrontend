@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   ArrowRight,
   CalendarClock,
@@ -15,10 +16,10 @@ import {
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import { downloadLabResultPdfRequest } from '../../api/labApi'
 import {
@@ -41,6 +42,8 @@ function LabReportsHistoryPage() {
     labResultsHistoryError,
   } = useSelector(selectLab)
 
+  useErrorToast(labResultsHistoryError)
+
   const [username, setUsername] = useState('')
   const [testName, setTestName] = useState('')
   const [appliedFilters, setAppliedFilters] = useState({
@@ -48,7 +51,6 @@ function LabReportsHistoryPage() {
     testName: '',
   })
   const [downloadingId, setDownloadingId] = useState(null)
-  const [downloadError, setDownloadError] = useState(null)
   const [viewingId, setViewingId] = useState(null)
 
   useEffect(() => {
@@ -61,7 +63,6 @@ function LabReportsHistoryPage() {
     event?.preventDefault?.()
     const filters = { username: username.trim(), testName: testName.trim() }
     setAppliedFilters(filters)
-    setDownloadError(null)
     dispatch(fetchLabResultsHistory(filters))
   }
 
@@ -69,7 +70,6 @@ function LabReportsHistoryPage() {
     setUsername('')
     setTestName('')
     setAppliedFilters({ username: '', testName: '' })
-    setDownloadError(null)
     dispatch(fetchLabResultsHistory())
   }
 
@@ -77,13 +77,12 @@ function LabReportsHistoryPage() {
 
   const handleDownload = async (result) => {
     setDownloadingId(result.id)
-    setDownloadError(null)
 
     try {
       const { blob, filename } = await downloadLabResultPdfRequest(result.id)
       saveBlob(blob, filename)
     } catch (error) {
-      setDownloadError(
+      toast.error(
         extractApiError(error).message ||
           'The report PDF could not be downloaded.',
       )
@@ -125,13 +124,6 @@ function LabReportsHistoryPage() {
           </Link>
         }
       />
-
-      <InlineAlert
-        variant="error"
-        message={labResultsHistoryError}
-        className="mt-4"
-      />
-      <InlineAlert variant="error" message={downloadError} className="mt-3" />
 
       <form
         onSubmit={handleSearch}

@@ -6,10 +6,10 @@ import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   fetchMyConsultations,
@@ -44,6 +44,9 @@ function PatientConsultationsPage() {
   )
   const [tab, setTab] = useState('all')
   const [expandedId, setExpandedId] = useState(null)
+
+  useErrorToast(itemsError)
+  useErrorToast(patientError)
 
   useEffect(() => {
     if (itemsStatus === 'idle') {
@@ -94,9 +97,6 @@ function PatientConsultationsPage() {
           </Button>
         }
       />
-
-      <InlineAlert variant="error" message={itemsError} className="mt-4" />
-      <InlineAlert variant="error" message={patientError} className="mt-3" />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {TABS.map((item) => (

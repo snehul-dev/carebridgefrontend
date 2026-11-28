@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   ArrowLeft,
   BadgeCheck,
@@ -16,8 +17,8 @@ import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
+import useErrorToast from '../../hooks/useErrorToast'
 import { ROLES } from '../../constants/auth'
 import { selectAuth } from '../../store/authSlice'
 import {
@@ -40,6 +41,8 @@ import {
   toIsoDate,
 } from '../../utils/format'
 import { cn } from '../../utils/cn'
+
+let lastBookingInfoToast = 0
 
 function DetailRow({ icon: Icon, label, value }) {
   if (!value) return null
@@ -76,13 +79,15 @@ function DoctorDetailsPage() {
     pendingActionId,
   } = useSelector(selectAppointments)
 
+  useErrorToast(selectedError)
+  useErrorToast(slotsError)
+
   const [date, setDate] = useState(toIsoDate())
   const [selectedSlot, setSelectedSlot] = useState(null)
   const [appointmentType, setAppointmentType] = useState(1)
   const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
-  const [submitError, setSubmitError] = useState(null)
-  const [success, setSuccess] = useState(null)
+  const [bookingSuccess, setBookingSuccess] = useState(false)
 
   const isPatient = user?.role === ROLES.PATIENT
   const doctorUserId = doctor?.userId
@@ -103,20 +108,25 @@ function DoctorDetailsPage() {
     }
   }, [date, dispatch, doctorUserId])
 
+  useEffect(() => {
+    if (!isPatient && Date.now() - lastBookingInfoToast > 1000) {
+      lastBookingInfoToast = Date.now()
+      toast.info('Only patient accounts can book appointments.')
+    }
+  }, [isPatient])
+
   const handleDateChange = (event) => {
     setDate(event.target.value)
     setSelectedSlot(null)
-    setSubmitError(null)
-    setSuccess(null)
+    setBookingSuccess(false)
   }
 
   const handleBook = async (event) => {
     event.preventDefault()
-    setSubmitError(null)
-    setSuccess(null)
+    setBookingSuccess(false)
 
     if (!selectedSlot) {
-      setSubmitError('Please select an available time slot.')
+      toast.error('Please select an available time slot.')
       return
     }
 
@@ -135,12 +145,13 @@ function DoctorDetailsPage() {
       setSelectedSlot(null)
       setReason('')
       setNotes('')
-      setSuccess(
+      setBookingSuccess(true)
+      toast.success(
         'Appointment requested. Track its status from your appointments page.',
       )
       dispatch(fetchAvailability({ doctorId: doctorUserId, date }))
     } catch (error) {
-      setSubmitError(
+      toast.error(
         error?.message || 'Unable to book this appointment. Please try again.',
       )
     }
@@ -160,11 +171,9 @@ function DoctorDetailsPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to search
         </Link>
-        <InlineAlert
-          variant="error"
-          message={selectedError || 'Doctor profile not found.'}
-          className="mt-4"
-        />
+        <p className="mt-4 text-sm font-semibold text-slate-500">
+          Doctor profile not found. Please try again.
+        </p>
       </div>
     )
   }
@@ -306,14 +315,6 @@ function DoctorDetailsPage() {
             </div>
           </div>
 
-          {!isPatient && (
-            <InlineAlert
-              variant="info"
-              message="Only patient accounts can book appointments."
-              className="mt-4"
-            />
-          )}
-
           <form onSubmit={handleBook} className="mt-4 space-y-4">
             <label className="block">
               <span className="mb-1.5 block text-xs font-semibold text-slate-600">
@@ -346,10 +347,6 @@ function DoctorDetailsPage() {
                 </div>
               )}
 
-              {!showSlotsLoading && slotsStatus === 'failed' && (
-                <InlineAlert variant="error" message={slotsError} />
-              )}
-
               {!showSlotsLoading &&
                 slotsStatus === 'succeeded' &&
                 visibleSlots.length === 0 && (
@@ -367,7 +364,10 @@ function DoctorDetailsPage() {
                       <button
                         key={`${slot.appointmentDate}-${slot.startTime}`}
                         type="button"
-                        onClick={() => setSelectedSlot(slot)}
+                        onClick={() => {
+                          setSelectedSlot(slot)
+                          setBookingSuccess(false)
+                        }}
                         disabled={!isPatient}
                         className={cn(
                           'rounded-xl border px-2 py-2 text-xs font-semibold transition',
@@ -456,10 +456,7 @@ function DoctorDetailsPage() {
               />
             </label>
 
-            <InlineAlert variant="error" message={submitError} />
-            <InlineAlert variant="success" message={success} />
-
-            {success && (
+            {bookingSuccess && (
               <Link
                 to="/patient/appointments"
                 className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"

@@ -11,10 +11,10 @@ import {
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import { selectAuth } from '../../store/authSlice'
 import {
@@ -164,6 +164,8 @@ function PatientMedicalHistoryPage() {
   const patientId = user?.userId
   const [expandedId, setExpandedId] = useState(null)
 
+  useErrorToast(itemsError)
+
   useEffect(() => {
     if (patientId && itemsStatus === 'idle') {
       dispatch(fetchPatientMedicalRecords(patientId))
@@ -203,8 +205,6 @@ function PatientMedicalHistoryPage() {
           </Button>
         }
       />
-
-      <InlineAlert variant="error" message={itemsError} className="mt-4" />
 
       {loading ? (
         <LoadingState label="Loading medical history..." className="mt-4" />

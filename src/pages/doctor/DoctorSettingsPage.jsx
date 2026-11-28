@@ -15,8 +15,8 @@ import {
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import InlineAlert from '../../components/ui/InlineAlert'
 import PageHeader from '../../components/ui/PageHeader'
+import useErrorToast from '../../hooks/useErrorToast'
 import { logout, selectAuth } from '../../store/authSlice'
 import { selectProfile } from '../../store/profileSlice'
 import { ROLE_LABELS } from '../../utils/roles'
@@ -67,6 +67,8 @@ function DoctorSettingsPage() {
   const profile = useSelector(selectProfile)
   const data = profile.data
 
+  useErrorToast(profile.error)
+
   const displayName =
     [data?.firstName, data?.lastName].filter(Boolean).join(' ') ||
     user?.email ||
@@ -82,8 +84,6 @@ function DoctorSettingsPage() {
         title="Settings"
         description="Manage your account and workspace preferences."
       />
-
-      <InlineAlert variant="error" message={profile.error} />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">

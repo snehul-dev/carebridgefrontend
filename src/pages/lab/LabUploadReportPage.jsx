@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   ArrowRight,
   CheckCircle2,
@@ -16,10 +17,10 @@ import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
-import InlineAlert from '../../components/ui/InlineAlert'
 import LoadingState from '../../components/ui/LoadingState'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
+import useErrorToast from '../../hooks/useErrorToast'
 import { usePagination } from '../../hooks/usePagination'
 import {
   clearUploadError,
@@ -51,11 +52,12 @@ function LabUploadReportPage() {
     uploadError,
   } = useSelector(selectLab)
 
+  useErrorToast(labOrdersError)
+  useErrorToast(uploadError)
+
   const [selectedOrderId, setSelectedOrderId] = useState('')
   const [query, setQuery] = useState('')
   const [file, setFile] = useState(null)
-  const [fileError, setFileError] = useState(null)
-  const [uploaded, setUploaded] = useState(false)
   const fileInputRef = useRef(null)
 
   const uploading = uploadStatus === 'loading'
@@ -122,7 +124,6 @@ function LabUploadReportPage() {
   const handleFileChange = (event) => {
     const nextFile = event.target.files?.[0]
     event.target.value = ''
-    setUploaded(false)
     dispatch(clearUploadError())
 
     if (!nextFile) return
@@ -133,43 +134,39 @@ function LabUploadReportPage() {
 
     if (!isPdf) {
       setFile(null)
-      setFileError('Only PDF files can be uploaded.')
+      toast.error('Only PDF files can be uploaded.')
       return
     }
 
     if (nextFile.size > MAX_PDF_SIZE) {
       setFile(null)
-      setFileError('PDF must be 10 MB or smaller.')
+      toast.error('PDF must be 10 MB or smaller.')
       return
     }
 
-    setFileError(null)
     setFile(nextFile)
   }
 
   const clearFile = () => {
     setFile(null)
-    setFileError(null)
-    setUploaded(false)
     dispatch(clearUploadError())
   }
 
   const handleUpload = async () => {
-    setUploaded(false)
     dispatch(clearUploadError())
 
     if (!selectedOrder) {
-      setFileError('Select a test request first.')
+      toast.error('Select a test request first.')
       return
     }
     if (!file) {
-      setFileError('Choose a PDF report to upload.')
+      toast.error('Choose a PDF report to upload.')
       return
     }
 
     try {
       await dispatch(uploadLabReport({ id: selectedOrder.id, file })).unwrap()
-      setUploaded(true)
+      toast.success('Report uploaded successfully.')
       setFile(null)
     } catch {
       return null
@@ -190,14 +187,6 @@ function LabUploadReportPage() {
             </Button>
           </Link>
         }
-      />
-
-      <InlineAlert variant="error" message={labOrdersError} className="mt-4" />
-      <InlineAlert variant="error" message={uploadError} className="mt-3" />
-      <InlineAlert
-        variant="success"
-        message={uploaded ? 'Report uploaded successfully.' : ''}
-        className="mt-3"
       />
 
       {loading ? (
@@ -234,7 +223,6 @@ function LabUploadReportPage() {
                   onChange={(event) => {
                     setQuery(event.target.value)
                     setSelectedOrderId('')
-                    setUploaded(false)
                     dispatch(clearUploadError())
                   }}
                   placeholder="e.g. CBC, John Smith, Dr. Rita..."
@@ -246,7 +234,6 @@ function LabUploadReportPage() {
                     onClick={() => {
                       setQuery('')
                       setSelectedOrderId('')
-                      setUploaded(false)
                     }}
                     aria-label="Clear search"
                     className="absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
@@ -316,7 +303,6 @@ function LabUploadReportPage() {
                           type="button"
                           onClick={() => {
                             setSelectedOrderId(order.id)
-                            setUploaded(false)
                             dispatch(clearUploadError())
                           }}
                           className={cn(
@@ -437,8 +423,6 @@ function LabUploadReportPage() {
                   </span>
                 </button>
               )}
-
-              <InlineAlert variant="error" message={fileError} className="mt-3" />
 
               <div className="mt-5 flex justify-end">
                 <Button
