@@ -1,12 +1,12 @@
 import { apiClient } from './client'
 
 export const AUTH_ENDPOINTS = {
-  login: '/api/Auth/Login',
-  registerPatient: '/api/Auth/Register/Patient',
-  registerDoctor: '/api/Auth/Register/Doctor',
-  registerLab: '/api/Auth/Register/Lab',
-  refresh: '/api/Auth/refresh',
-  logout: '/api/Auth/logout',
+  login: '/api/users/Auth/Login',
+  registerPatient: '/api/users/Auth/Register/Patient',
+  registerDoctor: '/api/users/Auth/Register/Doctor',
+  registerLab: '/api/users/Auth/Register/Lab',
+  refresh: '/api/users/Auth/refresh',
+  logout: '/api/users/Auth/logout',
 }
 
 export async function loginRequest(payload) {

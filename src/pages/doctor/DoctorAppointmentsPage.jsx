@@ -28,7 +28,8 @@ import {
 } from '../../constants/consultation'
 import CreatePrescriptionDialog from '../../components/prescriptions/CreatePrescriptionDialog'
 import CreateLabOrderDialog from '../../components/lab/CreateLabOrderDialog'
-import { sortAppointmentsByDate } from '../../utils/format'
+import CreateMedicalRecordDialog from '../../components/medical/CreateMedicalRecordDialog'
+import { shortId, sortAppointmentsByDate } from '../../utils/format'
 import { cn } from '../../utils/cn'
 
 function isOfflineAppointmentType(appointmentType) {
@@ -68,13 +69,12 @@ function DoctorAppointmentsPage() {
   const [prescriptionConsultationId, setPrescriptionConsultationId] =
     useState(null)
   const [labOrderConsultationId, setLabOrderConsultationId] = useState(null)
+  const [medicalRecordTarget, setMedicalRecordTarget] = useState(null)
 
   useEffect(() => {
     dispatch(fetchDoctorAppointments())
-    if (consultations.itemsStatus === 'idle') {
-      dispatch(fetchMyConsultations())
-    }
-  }, [dispatch, consultations.itemsStatus])
+    dispatch(fetchMyConsultations())
+  }, [dispatch])
 
   const filtered = useMemo(() => {
     if (tab === 'pending') {
@@ -252,9 +252,11 @@ function DoctorAppointmentsPage() {
             const consultationPending =
               consultations.pendingActionId === appointment.id
 
-            const offlineCompleted =
-              isOffline &&
+            const consultationCompleted =
               consultation?.status === CONSULTATION_STATUS.COMPLETED
+            const consultationDocumentable =
+              consultation?.status === CONSULTATION_STATUS.IN_PROGRESS ||
+              consultationCompleted
             const offlineCanStart =
               isOffline &&
               canStart &&
@@ -277,7 +279,7 @@ function DoctorAppointmentsPage() {
                     ? offlineCanStart
                       ? handleStartConsultation
                       : undefined
-                    : canStart
+                    : canStart && !consultationCompleted
                       ? handleStartConsultation
                       : undefined
                 }
@@ -287,14 +289,25 @@ function DoctorAppointmentsPage() {
                     : undefined
                 }
                 onWritePrescription={
-                  offlineCompleted
+                  consultationCompleted
                     ? () =>
                         setPrescriptionConsultationId(consultation?.id ?? null)
                     : undefined
                 }
                 onOrderLabTests={
-                  offlineCompleted
+                  consultationCompleted
                     ? () => setLabOrderConsultationId(consultation?.id ?? null)
+                    : undefined
+                }
+                onAddMedicalHistory={
+                  consultationDocumentable && consultation?.id
+                    ? () =>
+                        setMedicalRecordTarget({
+                          consultationId: consultation.id,
+                          patientLabel:
+                            appointment.patientName ||
+                            `Patient ${shortId(appointment.patientId)}`,
+                        })
                     : undefined
                 }
                 consultationBusy={consultationPending}
@@ -303,7 +316,7 @@ function DoctorAppointmentsPage() {
                     ? offlineCanStart
                       ? 'Start consultation'
                       : undefined
-                    : canStart
+                    : canStart && !consultationCompleted
                       ? isVideoAppointment && hasRoom
                         ? 'Open room'
                         : 'Start consultation'
@@ -343,6 +356,15 @@ function DoctorAppointmentsPage() {
           consultationId={labOrderConsultationId}
           onClose={() => setLabOrderConsultationId(null)}
           onCreated={() => setLabOrderConsultationId(null)}
+        />
+      )}
+
+      {medicalRecordTarget?.consultationId && (
+        <CreateMedicalRecordDialog
+          consultationId={medicalRecordTarget.consultationId}
+          patientLabel={medicalRecordTarget.patientLabel}
+          onClose={() => setMedicalRecordTarget(null)}
+          onCreated={() => setMedicalRecordTarget(null)}
         />
       )}
     </div>

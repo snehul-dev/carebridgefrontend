@@ -1,8 +1,8 @@
 import { apiClient } from './client'
 
 export const DOCTOR_ENDPOINTS = {
-  search: '/api/Doctors',
-  byId: (doctorProfileId) => `/api/Doctors/${doctorProfileId}`,
+  search: '/api/users/Doctors',
+  byId: (doctorProfileId) => `/api/users/Doctors/${doctorProfileId}`,
 }
 
 export async function searchDoctorsRequest(params) {

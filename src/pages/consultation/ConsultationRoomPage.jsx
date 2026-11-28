@@ -4,8 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
-  FileText,
-  FlaskConical,
+  ClipboardList,
   Loader2,
   PhoneOff,
   Stethoscope,
@@ -17,8 +16,6 @@ import InlineAlert from '../../components/ui/InlineAlert'
 import CallControls from '../../components/video/CallControls'
 import JitsiMeeting from '../../components/video/JitsiMeeting'
 import PreJoinLobby from '../../components/video/PreJoinLobby'
-import CreatePrescriptionDialog from '../../components/prescriptions/CreatePrescriptionDialog'
-import CreateLabOrderDialog from '../../components/lab/CreateLabOrderDialog'
 import { selectAuth } from '../../store/authSlice'
 import {
   completeConsultation,
@@ -57,10 +54,6 @@ function ConsultationRoomPage() {
     devices: undefined,
   })
   const [callError, setCallError] = useState(null)
-  const [showPrescriptionDialog, setShowPrescriptionDialog] = useState(false)
-  const [prescriptionCreated, setPrescriptionCreated] = useState(null)
-  const [showLabOrderDialog, setShowLabOrderDialog] = useState(false)
-  const [labOrderCreated, setLabOrderCreated] = useState(false)
 
   const isDoctor = user?.role === 'Doctor'
   const home = getRoleHome(user?.role)
@@ -254,63 +247,19 @@ function ConsultationRoomPage() {
                 Consultation completed
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-400">
-                {prescriptionCreated?.pdfGenerated
-                  ? 'Prescription saved and PDF generated.'
-                  : prescriptionCreated
-                    ? 'Prescription saved. You can generate the PDF from your prescriptions page.'
-                    : 'This session has been marked as completed.'}
+                {isDoctor
+                  ? 'This session has been marked as completed. Write the prescription or order lab tests from your appointments page.'
+                  : 'This session has been marked as completed.'}
               </p>
             </div>
 
-            {isDoctor && (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {!prescriptionCreated && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPrescriptionDialog(true)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
-                  >
-                    <FileText className="h-4 w-4" /> Write prescription
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowLabOrderDialog(true)}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {isDoctor && (
+                <Link
+                  to="/doctor/appointments"
                   className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
                 >
-                  <FlaskConical className="h-4 w-4" /> Order lab tests
-                </button>
-              </div>
-            )}
-
-            {isDoctor && prescriptionCreated?.pdfError && (
-              <p className="max-w-sm text-xs leading-5 text-amber-400">
-                {prescriptionCreated.pdfError}
-              </p>
-            )}
-
-            {isDoctor && labOrderCreated && (
-              <p className="max-w-sm text-xs leading-5 text-emerald-400">
-                Lab request sent to the patient. They will choose a lab and
-                forward it.
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {isDoctor && prescriptionCreated && (
-                <Link
-                  to="/doctor/prescriptions"
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
-                >
-                  View prescriptions
-                </Link>
-              )}
-              {isDoctor && labOrderCreated && (
-                <Link
-                  to="/doctor/lab-orders"
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
-                >
-                  View lab orders
+                  <ClipboardList className="h-4 w-4" /> Go to appointments
                 </Link>
               )}
               <Link
@@ -334,7 +283,7 @@ function ConsultationRoomPage() {
               </p>
               <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
                 {isDoctor
-                  ? 'Provide offline treatment to the patient, then complete the consultation to write a prescription or order lab tests.'
+                  ? 'Provide offline treatment to the patient, then complete the consultation. You can write the prescription and order lab tests from your appointments page.'
                   : 'The doctor is seeing you in person. This page will update when the consultation is completed.'}
               </p>
             </div>
@@ -504,22 +453,6 @@ function ConsultationRoomPage() {
           </div>
         )}
       </main>
-
-      {showPrescriptionDialog && selected && (
-        <CreatePrescriptionDialog
-          consultationId={selected.id}
-          onClose={() => setShowPrescriptionDialog(false)}
-          onCreated={(result) => setPrescriptionCreated(result)}
-        />
-      )}
-
-      {showLabOrderDialog && selected && (
-        <CreateLabOrderDialog
-          consultationId={selected.id}
-          onClose={() => setShowLabOrderDialog(false)}
-          onCreated={() => setLabOrderCreated(true)}
-        />
-      )}
     </div>
   )
 }

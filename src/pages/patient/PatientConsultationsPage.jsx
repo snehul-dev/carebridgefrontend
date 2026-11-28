@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { ClipboardList, ChevronDown, ChevronUp, Clock, Stethoscope, Video } from 'lucide-react'
+import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
@@ -141,6 +142,10 @@ function PatientConsultationsPage() {
             )
             const expanded = expandedId === consultation.id
             const showSummaryOnly = !expanded
+            const doctorName = appointment?.doctorName || 'Doctor'
+            const doctorParts = doctorName.split(' ')
+            const doctorFirstName = doctorParts[0] || 'Dr.'
+            const doctorLastName = doctorParts.slice(1).join(' ')
 
             return (
               <div
@@ -173,6 +178,13 @@ function PatientConsultationsPage() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
+                      <Avatar
+                        firstName={doctorFirstName}
+                        lastName={doctorLastName}
+                        src={appointment?.doctorProfileImageUrl || undefined}
+                        size="sm"
+                        className="ring-0"
+                      />
                       <p className="text-[15px] font-bold tracking-tight text-slate-900">
                         Dr. {appointment?.doctorName || 'Doctor'}
                       </p>

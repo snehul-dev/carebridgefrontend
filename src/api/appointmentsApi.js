@@ -1,21 +1,31 @@
 import { apiClient } from './client'
 
 export const APPOINTMENT_ENDPOINTS = {
+  // Appointment management
   availability: (doctorUserId) =>
     `/api/appointments/doctors/${doctorUserId}/availability`,
   book: '/api/appointments',
   my: '/api/appointments/my',
   doctorMy: '/api/appointments/doctor/my',
-  cancel: (appointmentId) => `/api/appointments/${appointmentId}/cancel`,
+  doctorToday: '/api/appointments/doctor/today',
+  cancel: (appointmentId) =>
+    `/api/appointments/${appointmentId}/cancel`,
   reschedule: (appointmentId) =>
     `/api/appointments/${appointmentId}/reschedule`,
-  confirm: (appointmentId) => `/api/appointments/${appointmentId}/confirm`,
-  reject: (appointmentId) => `/api/appointments/${appointmentId}/reject`,
-  doctorSchedule: '/api/Doctors/availability/week',
+  confirm: (appointmentId) =>
+    `/api/appointments/${appointmentId}/confirm`,
+  reject: (appointmentId) =>
+    `/api/appointments/${appointmentId}/reject`,
+
+  // Doctor availability management
+  doctorSchedule: '/api/appointments/Doctors/availability/week',
   availabilityById: (availabilityId) =>
-    `/api/Doctors/availability/${availabilityId}`,
-  doctorLeave: '/api/doctors/unavailable',
-  doctorLeaveById: (leaveId) => `/api/doctors/unavailable/${leaveId}`,
+    `/api/appointments/Doctors/availability/${availabilityId}`,
+
+  // Doctor leave management
+  doctorLeave: '/api/appointments/doctors/unavailable',
+  doctorLeaveById: (leaveId) =>
+    `/api/appointments/doctors/unavailable/${leaveId}`,
 }
 
 export async function getAvailabilityRequest(doctorUserId, date) {
@@ -38,6 +48,11 @@ export async function getMyAppointmentsRequest() {
 
 export async function getDoctorAppointmentsRequest() {
   const { data } = await apiClient.get(APPOINTMENT_ENDPOINTS.doctorMy)
+  return data
+}
+
+export async function getDoctorTodayAppointmentsRequest() {
+  const { data } = await apiClient.get(APPOINTMENT_ENDPOINTS.doctorToday)
   return data
 }
 

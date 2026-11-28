@@ -5,6 +5,7 @@ import {
   confirmAppointmentRequest,
   getAvailabilityRequest,
   getDoctorAppointmentsRequest,
+  getDoctorTodayAppointmentsRequest,
   getMyAppointmentsRequest,
   rejectAppointmentRequest,
   rescheduleAppointmentRequest,
@@ -19,6 +20,9 @@ const initialState = {
   doctorAppointments: [],
   doctorStatus: 'idle',
   doctorError: null,
+  todayAppointments: [],
+  todayStatus: 'idle',
+  todayError: null,
   slots: [],
   slotsKey: null,
   slotsStatus: 'idle',
@@ -49,6 +53,10 @@ function applyAppointmentUpdate(state, appointment) {
     state.doctorAppointments,
     appointment,
   )
+  state.todayAppointments = replaceAppointment(
+    state.todayAppointments,
+    appointment,
+  )
 }
 
 export const fetchMyAppointments = createAsyncThunk(
@@ -68,6 +76,18 @@ export const fetchDoctorAppointments = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await getDoctorAppointmentsRequest()
+      return unwrapListResponse(response)
+    } catch (error) {
+      return rejectWithValue(extractApiError(error))
+    }
+  },
+)
+
+export const fetchDoctorTodayAppointments = createAsyncThunk(
+  'appointments/fetchDoctorTodayAppointments',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await getDoctorTodayAppointmentsRequest()
       return unwrapListResponse(response)
     } catch (error) {
       return rejectWithValue(extractApiError(error))
@@ -197,6 +217,19 @@ const appointmentsSlice = createSlice({
         state.doctorStatus = 'failed'
         state.doctorError =
           action.payload?.message || 'Unable to load appointments.'
+      })
+      .addCase(fetchDoctorTodayAppointments.pending, (state) => {
+        state.todayStatus = 'loading'
+        state.todayError = null
+      })
+      .addCase(fetchDoctorTodayAppointments.fulfilled, (state, action) => {
+        state.todayStatus = 'succeeded'
+        state.todayAppointments = action.payload
+      })
+      .addCase(fetchDoctorTodayAppointments.rejected, (state, action) => {
+        state.todayStatus = 'failed'
+        state.todayError =
+          action.payload?.message || "Unable to load today's appointments."
       })
       .addCase(fetchAvailability.pending, (state, action) => {
         state.slotsStatus = 'loading'

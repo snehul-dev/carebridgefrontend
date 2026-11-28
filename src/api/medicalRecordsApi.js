@@ -1,9 +1,9 @@
 import { apiClient } from './client'
 
 export const MEDICAL_RECORD_ENDPOINTS = {
-  create: '/api/MedicalRecords',
-  byId: (recordId) => `/api/MedicalRecords/${recordId}`,
-  byPatient: (patientId) => `/api/MedicalRecords/Patient/${patientId}`,
+  create: '/api/care/MedicalRecords',
+  byId: (recordId) => `/api/care/MedicalRecords/${recordId}`,
+  byPatient: (patientId) => `/api/care/MedicalRecords/Patient/${patientId}`,
 }
 
 export async function createMedicalRecordRequest(payload) {

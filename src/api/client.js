@@ -8,8 +8,8 @@ import {
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
-const REFRESH_PATH = '/api/Auth/refresh'
-const AUTH_PATH_PREFIX = '/api/Auth/'
+const REFRESH_PATH = '/api/users/Auth/refresh'
+const AUTH_PATH_PREFIX = '/api/users/Auth/'
 const SESSION_EXPIRED_EVENT = 'carebridge:session-expired'
 
 export const apiClient = axios.create({

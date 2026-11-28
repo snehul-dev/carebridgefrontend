@@ -1,24 +1,31 @@
 import { apiClient } from './client'
 
 export const ADMIN_ENDPOINTS = {
-  pendingDoctors: '/api/Admin/doctors/pending',
-  doctorById: (doctorId) => `/api/Admin/doctors/${doctorId}`,
-  approveDoctor: (doctorId) => `/api/Admin/doctors/${doctorId}/approve`,
-  rejectDoctor: (doctorId) => `/api/Admin/doctors/${doctorId}/reject`,
-  pendingLabs: '/api/Admin/labs/pending',
-  labById: (labId) => `/api/Admin/labs/${labId}`,
-  approveLab: (labId) => `/api/Admin/labs/${labId}/approve`,
-  rejectLab: (labId) => `/api/Admin/labs/${labId}/reject`,
-  users: '/api/Admin/users',
-  activateUser: (userId) => `/api/Admin/users/${userId}/activate`,
-  deactivateUser: (userId) => `/api/Admin/users/${userId}/deactivate`,
-  dashboard: '/api/admin/dashboard',
-  consultations: '/api/admin/consultations',
-  labOrderStats: '/api/admin/lab-orders',
-  entityCounts: '/api/admin/stats/counts',
-  appointmentStats: '/api/admin/appointments/stats',
-  appointmentTrends: '/api/admin/appointments/trends',
-  popularDoctors: '/api/admin/doctors/popular',
+  // CareService - Admin Dashboard
+  dashboard: '/api/care/admin/dashboard',
+  consultations: '/api/care/admin/consultations',
+  labOrderStats: '/api/care/admin/lab-orders',
+  entityCounts: '/api/care/admin/stats/counts',
+  appointmentStats: '/api/care/admin/appointments/stats',
+  appointmentTrends: '/api/care/admin/appointments/trends',
+  popularDoctors: '/api/care/admin/doctors/popular',
+
+  // UserService - Doctor management
+  pendingDoctors: '/api/users/Admin/doctors/pending',
+  doctorById: (doctorId) => `/api/users/Admin/doctors/${doctorId}`,
+  approveDoctor: (doctorId) => `/api/users/Admin/doctors/${doctorId}/approve`,
+  rejectDoctor: (doctorId) => `/api/users/Admin/doctors/${doctorId}/reject`,
+
+  // UserService - Lab management
+  pendingLabs: '/api/users/Admin/labs/pending',
+  labById: (labId) => `/api/users/Admin/labs/${labId}`,
+  approveLab: (labId) => `/api/users/Admin/labs/${labId}/approve`,
+  rejectLab: (labId) => `/api/users/Admin/labs/${labId}/reject`,
+
+  // UserService - User management
+  users: '/api/users/Admin/users',
+  activateUser: (userId) => `/api/users/Admin/users/${userId}/activate`,
+  deactivateUser: (userId) => `/api/users/Admin/users/${userId}/deactivate`,
 }
 
 export async function getPendingDoctorsRequest() {

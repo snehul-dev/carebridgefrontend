@@ -47,6 +47,9 @@ function CreatePrescriptionDialog({
     useSelector(selectConsultations)
 
   const [consultationId, setConsultationId] = useState(fixedConsultationId || '')
+  const [diagnosis, setDiagnosis] = useState('')
+  const [treatmentPlan, setTreatmentPlan] = useState('')
+  const [clinicalNotes, setClinicalNotes] = useState('')
   const [notes, setNotes] = useState('')
   const [items, setItems] = useState([{ ...EMPTY_ITEM }])
   const [submitting, setSubmitting] = useState(false)
@@ -97,6 +100,22 @@ function CreatePrescriptionDialog({
       errors.consultationId = 'Select the consultation for this prescription.'
     }
 
+    if (!diagnosis.trim()) {
+      errors.diagnosis = 'Diagnosis is required.'
+    }
+
+    if (diagnosis.trim().length > 2000) {
+      errors.diagnosis = 'Diagnosis must be 2000 characters or fewer.'
+    }
+
+    if (treatmentPlan.trim().length > 3000) {
+      errors.treatmentPlan = 'Treatment plan must be 3000 characters or fewer.'
+    }
+
+    if (clinicalNotes.trim().length > 5000) {
+      errors.clinicalNotes = 'Clinical notes must be 5000 characters or fewer.'
+    }
+
     if (items.length === 0) {
       errors.items = 'Add at least one medicine.'
     }
@@ -127,6 +146,9 @@ function CreatePrescriptionDialog({
       const result = await dispatch(
         createPrescription({
           consultationId,
+          diagnosis: diagnosis.trim(),
+          treatmentPlan: treatmentPlan.trim() || null,
+          clinicalNotes: clinicalNotes.trim() || null,
           notes: notes.trim() || null,
           items: items.map((item) => ({
             medicineName: item.medicineName.trim(),
@@ -245,6 +267,87 @@ function CreatePrescriptionDialog({
               Visit {shortId(fixedConsultationId)}
             </div>
           )}
+
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-slate-600">
+              Clinical details
+            </p>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+                Diagnosis *
+              </span>
+              <textarea
+                rows={2}
+                value={diagnosis}
+                onChange={(event) => {
+                  setDiagnosis(event.target.value)
+                  setFieldErrors((previous) => ({
+                    ...previous,
+                    diagnosis: undefined,
+                  }))
+                  setSubmitError(null)
+                }}
+                placeholder="e.g. Acute bacterial pharyngitis"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              />
+              {fieldErrors.diagnosis && (
+                <span className="mt-1 block text-xs text-rose-600">
+                  {fieldErrors.diagnosis}
+                </span>
+              )}
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+                Treatment plan
+              </span>
+              <textarea
+                rows={3}
+                value={treatmentPlan}
+                onChange={(event) => {
+                  setTreatmentPlan(event.target.value)
+                  setFieldErrors((previous) => ({
+                    ...previous,
+                    treatmentPlan: undefined,
+                  }))
+                  setSubmitError(null)
+                }}
+                placeholder="e.g. Antibiotic course for 5 days, rest, and follow-up in one week"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              />
+              {fieldErrors.treatmentPlan && (
+                <span className="mt-1 block text-xs text-rose-600">
+                  {fieldErrors.treatmentPlan}
+                </span>
+              )}
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+                Clinical notes
+              </span>
+              <textarea
+                rows={3}
+                value={clinicalNotes}
+                onChange={(event) => {
+                  setClinicalNotes(event.target.value)
+                  setFieldErrors((previous) => ({
+                    ...previous,
+                    clinicalNotes: undefined,
+                  }))
+                  setSubmitError(null)
+                }}
+                placeholder="e.g. Patient reports sore throat and mild fever for 3 days"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              />
+              {fieldErrors.clinicalNotes && (
+                <span className="mt-1 block text-xs text-rose-600">
+                  {fieldErrors.clinicalNotes}
+                </span>
+              )}
+            </label>
+          </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -437,7 +540,7 @@ function CreatePrescriptionDialog({
                 setNotes(event.target.value)
                 setSubmitError(null)
               }}
-              placeholder="Diagnosis, advice, or follow-up notes..."
+              placeholder="Additional advice or follow-up notes..."
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
             />
           </label>

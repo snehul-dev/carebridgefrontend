@@ -5,9 +5,9 @@ import {
   ChevronUp,
   Download,
   FileText,
-  Pill,
   Stethoscope,
 } from 'lucide-react'
+import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
@@ -115,6 +115,10 @@ function PatientPrescriptionsPage() {
             const pdfReady = Boolean(
               prescription.pdfGeneratedAt || prescription.pdfDownloadUrl,
             )
+            const doctorName = prescription.doctorName || 'Doctor'
+            const doctorParts = doctorName.split(' ')
+            const doctorFirstName = doctorParts[0] || 'Dr.'
+            const doctorLastName = doctorParts.slice(1).join(' ')
 
             return (
               <div
@@ -122,9 +126,14 @@ function PatientPrescriptionsPage() {
                 className="rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex flex-wrap items-start gap-3 p-5">
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
-                    <Pill className="h-6 w-6" />
-                  </div>
+                  <Avatar
+                    firstName={doctorFirstName}
+                    lastName={doctorLastName}
+                    src={prescription.doctorProfileImageUrl || undefined}
+                    size="lg"
+                    rounded="xl"
+                    className="ring-0"
+                  />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">

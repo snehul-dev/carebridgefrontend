@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Camera, Loader2, MapPin, Save, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  CalendarDays,
+  Camera,
+  ChevronRight,
+  FileText,
+  Loader2,
+  MapPin,
+  Save,
+  ShieldCheck,
+  TestTube,
+} from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -16,9 +27,18 @@ import {
   updateMyProfile,
   updateProfilePicture,
 } from '../../store/profileSlice'
+import { fetchDoctorTodayAppointments, selectAppointments } from '../../store/appointmentsSlice'
+import { fetchMyLabResults, selectLab } from '../../store/labSlice'
 import { selectAuth } from '../../store/authSlice'
 import { ROLE_LABELS } from '../../utils/roles'
-import { shortId } from '../../utils/format'
+import { cn } from '../../utils/cn'
+import {
+  formatDate,
+  formatTimeRange,
+  getAppointmentStatusMeta,
+  shortId,
+  toIsoDate,
+} from '../../utils/format'
 
 const GENDER_TO_API = { Male: 0, Female: 1, Other: 2, '': 3 }
 const API_TO_GENDER = { 0: 'Male', 1: 'Female', 2: 'Other', 3: '' }
@@ -51,17 +71,44 @@ function ProfileForm() {
   const dispatch = useDispatch()
   const profile = useSelector(selectProfile)
   const { user } = useSelector(selectAuth)
+  const appointments = useSelector(selectAppointments)
+  const lab = useSelector(selectLab)
 
   const [form, setForm] = useState(() => buildForm(profile.data))
   const [formError, setFormError] = useState(null)
   const [saved, setSaved] = useState(false)
   const pictureInputRef = useRef(null)
 
+  // Sync form when server profile data changes (initial load / post-save refresh).
+  // Adjusting state during render is the React-recommended pattern for this.
+  const [syncedProfileData, setSyncedProfileData] = useState(profile.data)
+  if (profile.data !== syncedProfileData) {
+    setSyncedProfileData(profile.data)
+    setForm(buildForm(profile.data))
+  }
+
   const pictureUploading = profile.pictureStatus === 'loading'
 
   const isPatient =
     user?.role === ROLES.PATIENT || Boolean(profile.data?.patientProfile)
+  const isDoctor = user?.role === ROLES.DOCTOR
   const labProfile = profile.data?.labProfile
+
+  const todayAppointments = appointments.todayAppointments
+  const todayStatus = appointments.todayStatus
+  const todayError = appointments.todayError
+
+  useEffect(() => {
+    if (isDoctor) {
+      dispatch(fetchDoctorTodayAppointments())
+    }
+  }, [dispatch, isDoctor])
+
+  useEffect(() => {
+    if (isPatient) {
+      dispatch(fetchMyLabResults())
+    }
+  }, [dispatch, isPatient])
 
   const setField = (key, value) => {
     setSaved(false)
@@ -95,7 +142,10 @@ function ProfileForm() {
     }
 
     try {
-      await dispatch(updateMyProfile(payload)).unwrap()
+      const fresh = await dispatch(updateMyProfile(payload)).unwrap()
+      if (fresh) {
+        setForm(buildForm(fresh))
+      }
       setSaved(true)
     } catch {
       return null
@@ -406,6 +456,215 @@ function ProfileForm() {
           </dl>
         </Card>
       </div>
+
+      {isPatient && (
+        <Card className="mt-5 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-50 text-violet-600">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Medical reports
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Lab test results uploaded for you.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/patient/lab-reports"
+              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 transition hover:text-blue-700"
+            >
+              View all reports
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {(lab.resultsStatus === 'idle' || lab.resultsStatus === 'loading') &&
+              lab.results.length === 0 && (
+                <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin text-violet-600" />
+                  Loading medical reports...
+                </div>
+              )}
+
+            {lab.resultsStatus === 'failed' && (
+              <div className="rounded-xl bg-rose-50 p-4">
+                <p className="text-sm text-rose-600">
+                  {lab.resultsError || 'Unable to load medical reports.'}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => dispatch(fetchMyLabResults())}
+                >
+                  Try again
+                </Button>
+              </div>
+            )}
+
+            {lab.resultsStatus === 'succeeded' && lab.results.length === 0 && (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                No medical reports yet. Results uploaded by labs will appear
+                here.
+              </p>
+            )}
+
+            {[...lab.results]
+              .sort(
+                (a, b) => new Date(b.resultDate) - new Date(a.resultDate),
+              )
+              .slice(0, 5)
+              .map((result) => (
+                <div
+                  key={result.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700">
+                      <TestTube className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {result.testName || 'Lab test report'}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {result.labName || 'Laboratory'}
+                        {result.resultDate && (
+                          <>
+                            {' · '}
+                            {formatDate(result.resultDate)}
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {result.interpretation && (
+                      <Badge tone="violet">{result.interpretation}</Badge>
+                    )}
+                    {result.hasPdf && (
+                      <Badge tone="neutral">PDF</Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </div>
+        </Card>
+      )}
+
+      {isDoctor && (
+        <Card className="mt-5 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-600">
+                <CalendarDays className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Today’s appointments
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {formatDate(toIsoDate(), {
+                    weekday: 'long',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/doctor/appointments"
+              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 transition hover:text-blue-700"
+            >
+              View all appointments
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {(todayStatus === 'idle' || todayStatus === 'loading') &&
+              todayAppointments.length === 0 && (
+                <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                  Loading today’s appointments...
+                </div>
+              )}
+
+            {todayStatus === 'failed' && (
+              <div className="rounded-xl bg-rose-50 p-4">
+                <p className="text-sm text-rose-600">
+                  {todayError || 'Unable to load today’s appointments.'}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => dispatch(fetchDoctorTodayAppointments())}
+                >
+                  Try again
+                </Button>
+              </div>
+            )}
+
+            {todayStatus === 'succeeded' && todayAppointments.length === 0 && (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                No appointments scheduled for today.
+              </p>
+            )}
+
+            {todayAppointments.map((appointment) => {
+              const statusMeta = getAppointmentStatusMeta(appointment.status)
+              const isVideo = appointment.appointmentType === 'Video'
+
+              return (
+                <div
+                  key={appointment.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">
+                      {formatTimeRange(
+                        appointment.startTime,
+                        appointment.endTime,
+                      )}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                      {appointment.patientName ||
+                        `Patient #${String(appointment.patientId)
+                          .slice(0, 8)
+                          .toUpperCase()}`}
+                      {appointment.patientAge != null &&
+                        ` · ${appointment.patientAge} yrs`}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge
+                      tone={isVideo ? 'blue' : 'violet'}
+                      className="rounded-full px-3 py-1 text-[11px] font-semibold ring-1"
+                    >
+                      {isVideo ? 'Online' : 'Offline'}
+                    </Badge>
+                    <Badge
+                      tone="neutral"
+                      className={cn(
+                        'rounded-full px-3 py-1 text-[11px] font-semibold ring-1',
+                        statusMeta.className,
+                      )}
+                    >
+                      {statusMeta.label}
+                    </Badge>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
     </div>
   )
 }
@@ -415,10 +674,9 @@ function ProfilePage() {
   const profile = useSelector(selectProfile)
 
   useEffect(() => {
-    if (profile.status === 'idle') {
-      dispatch(fetchMyProfile())
-    }
-  }, [dispatch, profile.status])
+    // Always refresh when the page mounts so the latest saved values show
+    dispatch(fetchMyProfile())
+  }, [dispatch])
 
   if (profile.status === 'failed' && !profile.data) {
     return (

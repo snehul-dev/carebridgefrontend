@@ -3,14 +3,23 @@ import { filenameFromDisposition } from '../utils/download'
 import { normalizeBlobError } from '../utils/apiError'
 
 export const PRESCRIPTION_ENDPOINTS = {
-  create: '/api/Prescriptions',
-  byId: (prescriptionId) => `/api/Prescriptions/${prescriptionId}`,
-  my: '/api/Prescriptions/my',
-  doctorMy: '/api/Prescriptions/doctor/my',
+  create: '/api/care/Prescriptions',
+
+  byId: (prescriptionId) =>
+    `/api/care/Prescriptions/${prescriptionId}`,
+
+  my: '/api/care/Prescriptions/my',
+
+  doctorMy: '/api/care/Prescriptions/doctor/my',
+
   byConsultation: (consultationId) =>
-    `/api/Prescriptions/consultation/${consultationId}`,
-  pdf: (prescriptionId) => `/api/Prescriptions/${prescriptionId}/pdf`,
-  generatePdf: (prescriptionId) => `/api/Prescriptions/${prescriptionId}/pdf`,
+    `/api/care/Prescriptions/consultation/${consultationId}`,
+
+  pdf: (prescriptionId) =>
+    `/api/care/Prescriptions/${prescriptionId}/pdf`,
+
+  generatePdf: (prescriptionId) =>
+    `/api/care/Prescriptions/${prescriptionId}/pdf`,
 }
 
 export async function createPrescriptionRequest(payload) {

@@ -3,27 +3,57 @@ import { filenameFromDisposition } from '../utils/download'
 import { normalizeBlobError } from '../utils/apiError'
 
 export const LAB_ENDPOINTS = {
-  orders: '/api/lab-orders',
-  myOrders: '/api/lab-orders/my',
-  patientMyOrders: '/api/lab-orders/patient/my',
-  labMyOrders: '/api/lab-orders/lab/my',
-  orderById: (orderId) => `/api/lab-orders/${orderId}`,
-  requestLab: (orderId) => `/api/lab-orders/${orderId}/lab-request`,
-  acceptOrder: (orderId) => `/api/lab-orders/${orderId}/accept`,
-  rejectOrder: (orderId) => `/api/lab-orders/${orderId}/reject`,
+  // CareService - Lab Orders
+  orders: '/api/care/lab-orders',
+  myOrders: '/api/care/lab-orders/my',
+  patientMyOrders: '/api/care/lab-orders/patient/my',
+  labMyOrders: '/api/care/lab-orders/lab/my',
+
+  orderById: (orderId) =>
+    `/api/care/lab-orders/${orderId}`,
+
+  requestLab: (orderId) =>
+    `/api/care/lab-orders/${orderId}/lab-request`,
+
+  acceptOrder: (orderId) =>
+    `/api/care/lab-orders/${orderId}/accept`,
+
+  rejectOrder: (orderId) =>
+    `/api/care/lab-orders/${orderId}/reject`,
+
   sampleCollected: (orderId) =>
-    `/api/lab-orders/${orderId}/sample-collected`,
-  inProgress: (orderId) => `/api/lab-orders/${orderId}/in-progress`,
-  submitResults: (orderId) => `/api/lab-orders/${orderId}/results`,
-  myResults: '/api/lab-results/my',
-  resultsByOrder: (labOrderId) => `/api/lab-results/order/${labOrderId}`,
-  doctorMyResults: '/api/lab-results/doctor/my',
-  labResultsHistory: '/api/lab-results/lab/my',
-  reportUpload: (id) => `/api/lab-results/${id}/upload`,
-  resultDownload: (resultId) => `/api/lab-results/${resultId}/download`,
-  labs: '/api/Labs',
-  labById: (labId) => `/api/Labs/${labId}`,
-  labVerification: (labId) => `/api/Labs/${labId}/verification`,
+    `/api/care/lab-orders/${orderId}/sample-collected`,
+
+  inProgress: (orderId) =>
+    `/api/care/lab-orders/${orderId}/in-progress`,
+
+  submitResults: (orderId) =>
+    `/api/care/lab-orders/${orderId}/results`,
+
+  // CareService - Lab Results
+  myResults: '/api/care/lab-results/my',
+
+  resultsByOrder: (labOrderId) =>
+    `/api/care/lab-results/order/${labOrderId}`,
+
+  doctorMyResults: '/api/care/lab-results/doctor/my',
+
+  labResultsHistory: '/api/care/lab-results/lab/my',
+
+  reportUpload: (id) =>
+    `/api/care/lab-results/${id}/upload`,
+
+  resultDownload: (resultId) =>
+    `/api/care/lab-results/${resultId}/download`,
+
+  // UserService - Labs
+  labs: '/api/users/Labs',
+
+  labById: (labId) =>
+    `/api/users/Labs/${labId}`,
+
+  labVerification: (labId) =>
+    `/api/users/Labs/${labId}/verification`,
 }
 
 export async function createLabOrderRequest(payload) {

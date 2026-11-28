@@ -1,12 +1,12 @@
 import { apiClient } from './client'
 
 export const CONSULTATION_ENDPOINTS = {
-  create: '/api/Consultation',
-  byId: (consultationId) => `/api/Consultation/${consultationId}`,
-  start: (consultationId) => `/api/Consultation/${consultationId}/start`,
-  complete: (consultationId) => `/api/Consultation/${consultationId}/complete`,
-  my: '/api/Consultation/my',
-  patient: (patientId) => `/api/Consultation/patient/${patientId}`,
+  create: '/api/care/Consultation',
+  byId: (consultationId) => `/api/care/Consultation/${consultationId}`,
+  start: (consultationId) => `/api/care/Consultation/${consultationId}/start`,
+  complete: (consultationId) => `/api/care/Consultation/${consultationId}/complete`,
+  my: '/api/care/Consultation/my',
+  patient: (patientId) => `/api/care/Consultation/patient/${patientId}`,
 }
 
 export async function createConsultationRequest(payload) {

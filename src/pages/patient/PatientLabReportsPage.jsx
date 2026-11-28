@@ -7,7 +7,6 @@ import {
   Download,
   FileText,
   MapPin,
-  Stethoscope,
   TestTube,
 } from 'lucide-react'
 

@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 
 export const USER_ENDPOINTS = {
-  me: '/api/Users/me',
+  me: '/api/users/Users/me',
 }
 
 export async function getMyProfileRequest() {

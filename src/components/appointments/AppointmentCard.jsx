@@ -8,6 +8,7 @@ import {
   User,
   Video,
 } from 'lucide-react'
+import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import {
   formatDate,
@@ -31,6 +32,7 @@ function AppointmentCard({
   onCompleteConsultation,
   onWritePrescription,
   onOrderLabTests,
+  onAddMedicalHistory,
   consultationBusy = false,
   consultationLabel,
   consultationDisabled = false,
@@ -52,6 +54,12 @@ function AppointmentCard({
         `Patient ${shortId(appointment?.patientId)}`
       : appointment?.doctorName || 'Doctor'
 
+  const doctorFirstName =
+    appointment?.doctorName?.split?.(' ')?.[0] || 'Dr.'
+  const doctorLastName =
+    appointment?.doctorName?.split?.(' ').slice(1).join(' ') || ''
+  const showDoctorAvatar = perspective === 'patient'
+
   const hasActions =
     onCancel ||
     onReschedule ||
@@ -61,7 +69,8 @@ function AppointmentCard({
     onJoinConsultation ||
     onCompleteConsultation ||
     onWritePrescription ||
-    onOrderLabTests
+    onOrderLabTests ||
+    onAddMedicalHistory
 
   const showSummaryOnly = expandable && !expanded
 
@@ -100,11 +109,21 @@ function AppointmentCard({
             {dateParts.weekday}
           </span>
         </div>
+      
 
         {/* Appointment Details */}
         <div className="min-w-0 flex-1">
 
           <div className="flex flex-wrap items-center gap-2">
+            {showDoctorAvatar && (
+              <Avatar
+                firstName={doctorFirstName}
+                lastName={doctorLastName}
+                src={appointment?.doctorProfileImageUrl || undefined}
+                size="sm"
+                className="ring-0"
+              />
+            )}
             <p className="text-[15px] font-bold tracking-tight text-slate-900">
               {perspective === 'doctor' ? counterparty : `Dr. ${counterparty}`}
             </p>
@@ -297,14 +316,25 @@ function AppointmentCard({
             </button>
           )}
 
-          {onOrderLabTests && (
+{onOrderLabTests && (
             <button
               type="button"
               onClick={() => onOrderLabTests(appointment)}
-              disabled={busy}
-              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+              disabled={busy || consultationBusy}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
             >
               Order lab tests
+            </button>
+          )}
+
+          {onAddMedicalHistory && (
+            <button
+              type="button"
+              onClick={() => onAddMedicalHistory(appointment)}
+              disabled={busy || consultationBusy}
+              className="rounded-xl border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 transition hover:border-rose-300 hover:bg-rose-50 disabled:opacity-50"
+            >
+              Add medical history
             </button>
           )}
 

@@ -146,10 +146,10 @@ function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
-    if (accessToken && profile.status === 'idle') {
+    if (accessToken) {
       dispatch(fetchMyProfile())
     }
-  }, [accessToken, dispatch, profile.status])
+  }, [accessToken, dispatch])
 
   const profileData = profile.data
   const displayUser = {
