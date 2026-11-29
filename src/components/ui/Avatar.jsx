@@ -1,6 +1,8 @@
+
 import { useState } from 'react'
 import { getInitials } from '../../utils/format'
 import { cn } from '../../utils/cn'
+import { getImageUrl } from '../../utils/imageUrl'
 
 const SIZES = {
   sm: 'h-9 w-9 text-xs',
@@ -27,14 +29,19 @@ function Avatar({
   const radiusClass = RADII[rounded] ?? RADII.full
   const [failedSrc, setFailedSrc] = useState(null)
 
-  const imageSrc = src && src !== failedSrc ? src : null
+  const resolvedSrc = getImageUrl(src)
+
+  const imageSrc =
+    resolvedSrc && resolvedSrc !== failedSrc
+      ? resolvedSrc
+      : null
 
   if (imageSrc) {
     return (
       <img
         src={imageSrc}
         alt={`${firstName ?? ''} ${lastName ?? ''}`.trim() || 'Profile'}
-        onError={() => setFailedSrc(src)}
+        onError={() => setFailedSrc(imageSrc)}
         className={cn(
           'shrink-0 object-cover ring-2 ring-white',
           radiusClass,
